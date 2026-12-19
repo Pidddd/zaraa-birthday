@@ -1,0 +1,93 @@
+@import "tailwindcss";
+
+@theme {
+  --color-navy-deep: #0b1630;
+  --color-navy-royal: #1a3156;
+  --color-gold-warm: #d5b26b;
+  --color-cream-paper: #f3e9da;
+  --color-off-white: #f7f4ee;
+  --font-display: "Fraunces", serif;
+  --font-doodle: "Caveat", cursive;
+  --font-sans: "Plus Jakarta Sans", sans-serif;
+}
+
+@layer base {
+  html {
+    background-color: #0b1630;
+    color: #f7f4ee;
+    font-family: "Plus Jakarta Sans", sans-serif;
+    scroll-behavior: smooth;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: #0b1630;
+    color: #f7f4ee;
+    font-family: "Plus Jakarta Sans", sans-serif;
+    overflow-x: hidden;
+  }
+
+  button,
+  a,
+  input,
+  textarea {
+    font-family: inherit;
+  }
+}
+
+.font-display {
+  font-family: "Fraunces", serif;
+}
+
+.font-doodle {
+  font-family: "Caveat", cursive;
+}
+
+.keepsake-card {
+  background-color: rgba(26, 49, 86, 0.72);
+  border: 1px solid rgba(213, 178, 107, 0.3);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow:
+    inset 0 1px 0 rgba(247, 244, 238, 0.08),
+    0 14px 34px rgba(11, 22, 48, 0.45);
+}
+
+.cream-paper {
+  background-color: #f3e9da;
+  color: #0b1630;
+  border: 1px solid rgba(213, 178, 107, 0.45);
+  box-shadow:
+    inset 0 2px 0 rgba(247, 244, 238, 0.7),
+    0 16px 36px rgba(11, 22, 48, 0.42);
+}
+
+.paper-lines {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent 27px,
+    rgba(213, 178, 107, 0.22) 27px,
+    rgba(213, 178, 107, 0.22) 28px
+  );
+}
+
+.soft-gold-button {
+  background-color: #d5b26b;
+  color: #0b1630;
+  border: 1px solid rgba(247, 244, 238, 0.45);
+  box-shadow:
+    inset 0 1px 0 rgba(247, 244, 238, 0.65),
+    0 8px 22px rgba(11, 22, 48, 0.4);
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
