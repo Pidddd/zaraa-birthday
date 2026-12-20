@@ -120,6 +120,8 @@ export function FinalDashboardStage({
   wishes = [],
   quizAnswers = [],
   isTestMode = false,
+  onRegisterModalOpen,
+  onNotifyModalClosed,
   onOpenCapsule,
   onReplay,
 }) {
@@ -158,6 +160,7 @@ export function FinalDashboardStage({
 
     if (sticker.id === 'cake') {
       playSparkleChime()
+      onRegisterModalOpen?.(() => setActiveStickerFx(null))
       return
     }
 
@@ -208,7 +211,10 @@ export function FinalDashboardStage({
     <div className="relative z-10 min-h-[calc(100vh-58px)] pb-24">
       <StickerEffectsOverlay
         activeSticker={activeStickerFx}
-        onClose={() => setActiveStickerFx(null)}
+        onClose={() => {
+          setActiveStickerFx(null)
+          onNotifyModalClosed?.()
+        }}
       />
       <AnimatePresence>
         {showCurtain && (

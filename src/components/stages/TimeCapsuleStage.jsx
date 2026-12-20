@@ -246,14 +246,25 @@ export function TimeCapsuleStage({
   onReturnToFinal,
   isTestMode = false,
   onAddTestComment,
+  onRegisterModalOpen,
+  onNotifyModalClosed,
 }) {
   const [filter, setFilter] = useState('all')
   const [selectedMemory, setSelectedMemory] = useState(null)
   const { sparkles, emitSparkle } = useSparkleTrail()
 
+  const handleOpenMemory = (memory) => {
+    setSelectedMemory(memory)
+    onRegisterModalOpen?.(() => {
+      setSelectedMemory(null)
+      onVideoPause?.()
+    })
+  }
+
   const handleCloseModal = () => {
     setSelectedMemory(null)
     onVideoPause?.()
+    onNotifyModalClosed?.()
   }
 
   useEffect(() => {
@@ -349,7 +360,7 @@ export function TimeCapsuleStage({
             <motion.button
               key={memory.id}
               type="button"
-              onClick={() => setSelectedMemory(memory)}
+              onClick={() => handleOpenMemory(memory)}
               initial={{ opacity: 0, y: 20, rotate: memory.rotation }}
               whileInView={{ opacity: 1, y: 0, rotate: memory.rotation }}
               viewport={{ once: true, amount: 0.15 }}

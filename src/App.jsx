@@ -20,6 +20,8 @@ import { MiniGamesHubStage } from './components/stages/MiniGamesHubStage'
 import { FinalDashboardStage } from './components/stages/FinalDashboardStage'
 import { AdminView } from './components/admin/AdminView'
 
+const STAGE_ORDER = ['gift', 'capsule', 'letter', 'games', 'final']
+
 export default function App() {
   // 'gate' | 'gift' | 'capsule' | 'letter' | 'games' | 'final' | 'admin'
   const [stage, setStage] = useState('gate')
@@ -39,6 +41,86 @@ export default function App() {
   const audioRef = useRef(null)
   const [isPlaying, setIsPlaying] = useState(false)
   const [isMuted, setIsMuted] = useState(false)
+
+  // Refs for Browser History API & modal back-button handling
+  const stageRef = useRef(stage)
+  const returnToFinalRef = useRef(returnToFinal)
+  const modalCloseRef = useRef(null)
+  const ignoreNextPopRef = useRef(false)
+
+  useEffect(() => {
+    stageRef.current = stage
+  }, [stage])
+
+  useEffect(() => {
+    returnToFinalRef.current = returnToFinal
+  }, [returnToFinal])
+
+  const registerModalOpen = useCallback((closeFn) => {
+    modalCloseRef.current = closeFn
+    window.history.pushState({ modal: true, stage: stageRef.current }, '', '')
+  }, [])
+
+  const notifyModalClosedByUI = useCallback(() => {
+    if (modalCloseRef.current) {
+      modalCloseRef.current = null
+      if (window.history.state?.modal) {
+        ignoreNextPopRef.current = true
+        window.history.back()
+      }
+    }
+  }, [])
+
+  useEffect(() => {
+    const handlePopState = () => {
+      if (ignoreNextPopRef.current) {
+        ignoreNextPopRef.current = false
+        return
+      }
+
+      // 1) If any modal is open, close it first without changing stage
+      if (modalCloseRef.current) {
+        const closeModal = modalCloseRef.current
+        modalCloseRef.current = null
+        closeModal()
+        return
+      }
+
+      const current = stageRef.current
+
+      // 2) If viewing TimeCapsule from FinalDashboard, go right back to FinalDashboard
+      if (current === 'capsule' && returnToFinalRef.current) {
+        setReturnToFinal(false)
+        setStage('final')
+        window.scrollTo({ top: 0, behavior: 'smooth' })
+        return
+      }
+
+      // 3) If on Admin view, return to PasscodeGate
+      if (current === 'admin') {
+        setStage('gate')
+        window.scrollTo({ top: 0, behavior: 'smooth' })
+        return
+      }
+
+      // 4) Inside Zaraa's journey: step back 1 stage, or stay safely on 'gift'
+      const idx = STAGE_ORDER.indexOf(current)
+      if (idx > 0) {
+        const prevStage = STAGE_ORDER[idx - 1]
+        setStage(prevStage)
+        window.scrollTo({ top: 0, behavior: 'smooth' })
+        if (prevStage === 'gift') {
+          window.history.pushState({ stage: 'gift' }, '', '')
+        }
+      } else if (idx === 0) {
+        // Prevent accidentally exiting the app when already on 'gift'
+        window.history.pushState({ stage: 'gift' }, '', '')
+      }
+    }
+
+    window.addEventListener('popstate', handlePopState)
+    return () => window.removeEventListener('popstate', handlePopState)
+  }, [])
 
   // Real-time Firestore subscriptions for comments, wishes & quiz_answers
   useEffect(() => {
@@ -105,6 +187,13 @@ export default function App() {
     setIsMuted(nextMuted)
   }, [isMuted, isPlaying, startBgm])
 
+  const enterJourneyStage = useCallback((initialStage) => {
+    window.history.replaceState({ stage: 'gift', guard: true }, '', '')
+    window.history.pushState({ stage: initialStage }, '', '')
+    setStage(initialStage)
+    scrollTop()
+  }, [])
+
   const handleUnlockZaraa = async () => {
     setIsTestMode(false)
     setReturnToFinal(false)
@@ -113,14 +202,12 @@ export default function App() {
     const alreadyHasLocalSnapshot =
       comments.length > 0 || wishes.length > 0 || quizAnswers.length > 0
     if (alreadyHasLocalSnapshot) {
-      setStage('final')
-      scrollTop()
+      enterJourneyStage('final')
       return
     }
 
     const existsInFirestore = await hasExistingUserData()
-    setStage(existsInFirestore ? 'final' : 'gift')
-    scrollTop()
+    enterJourneyStage(existsInFirestore ? 'final' : 'gift')
   }
 
   const handleUnlockTest = () => {
@@ -130,26 +217,29 @@ export default function App() {
     setTestWishes([])
     setTestQuizAnswers([])
     startBgm()
-    setStage('gift')
-    scrollTop()
+    enterJourneyStage('gift')
   }
 
   const handleUnlockAdmin = () => {
     setIsTestMode(false)
     setReturnToFinal(false)
+    window.history.pushState({ stage: 'admin' }, '', '')
     setStage('admin')
     scrollTop()
   }
 
   const handleLock = () => {
+    modalCloseRef.current = null
     setIsTestMode(false)
     setReturnToFinal(false)
     restoreBgm()
+    window.history.replaceState({ stage: 'gate' }, '', '')
     setStage('gate')
     scrollTop()
   }
 
   const handleGoTo = (nextStage) => {
+    window.history.pushState({ stage: nextStage }, '', '')
     setStage(nextStage)
     scrollTop()
   }
@@ -250,6 +340,8 @@ export default function App() {
               comments={activeComments}
               isTestMode={isTestMode}
               onAddTestComment={handleAddTestComment}
+              onRegisterModalOpen={registerModalOpen}
+              onNotifyModalClosed={notifyModalClosedByUI}
               onNext={() => {
                 setReturnToFinal(false)
                 handleGoTo('letter')
@@ -290,6 +382,8 @@ export default function App() {
               wishes={activeWishes}
               quizAnswers={activeQuizAnswers}
               isTestMode={isTestMode}
+              onRegisterModalOpen={registerModalOpen}
+              onNotifyModalClosed={notifyModalClosedByUI}
               onOpenCapsule={() => {
                 setReturnToFinal(true)
                 handleGoTo('capsule')
