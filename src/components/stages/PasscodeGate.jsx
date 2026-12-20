@@ -3,6 +3,7 @@ import { motion } from 'framer-motion'
 import { Delete, Sparkles, LockKeyhole } from 'lucide-react'
 import {
   PASSCODE_ZARAA,
+  PASSCODE_TEST,
   PASSCODE_ADMIN,
   SITE_META,
   SPRING_CONFIG,
@@ -11,7 +12,7 @@ import { DoodleSparkle, PuffyStarIcon } from '../doodles/SoftDoodles'
 
 const DIGITS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', 'del']
 
-export function PasscodeGate({ onUnlockZaraa, onUnlockAdmin }) {
+export function PasscodeGate({ onUnlockZaraa, onUnlockTest, onUnlockAdmin }) {
   const [code, setCode] = useState('')
   const [errorMsg, setErrorMsg] = useState('')
   const [shakeKey, setShakeKey] = useState(0)
@@ -33,6 +34,8 @@ export function PasscodeGate({ onUnlockZaraa, onUnlockAdmin }) {
           window.setTimeout(() => {
             if (next === PASSCODE_ZARAA) {
               onUnlockZaraa()
+            } else if (next === PASSCODE_TEST) {
+              onUnlockTest()
             } else if (next === PASSCODE_ADMIN) {
               onUnlockAdmin()
             } else {
@@ -45,7 +48,7 @@ export function PasscodeGate({ onUnlockZaraa, onUnlockAdmin }) {
         return next
       })
     },
-    [onUnlockAdmin, onUnlockZaraa],
+    [onUnlockAdmin, onUnlockTest, onUnlockZaraa],
   )
 
   useEffect(() => {

@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
+  ArrowLeft,
   ArrowRight,
   MessageCircle,
   Send,
@@ -9,7 +10,7 @@ import {
   Film,
   Sparkles,
 } from 'lucide-react'
-import { MEMORIES } from '../../data/memories'
+import { memoriesData, PHOTO_MEMORIES, VIDEO_MEMORIES } from '../../data/memories'
 import { SPRING_CONFIG, SITE_META } from '../../config/siteConfig'
 import {
   addComment,
@@ -19,21 +20,42 @@ import {
 } from '../../lib/firebase'
 import { WashiTape } from '../doodles/SoftDoodles'
 import { MediaCardFrame } from '../common/MediaCardFrame'
+import { useSparkleTrail } from '../../hooks/useSparkleTrail'
+import { SparkleTrailOverlay } from '../common/SparkleTrail'
 
-function MemoryDetailModal({ memory, onClose }) {
-  const [comments, setComments] = useState([])
+function MemoryDetailModal({
+  memory,
+  onClose,
+  onVideoPlay,
+  onVideoPause,
+  isTestMode = false,
+  testComments = [],
+  onAddTestComment,
+}) {
+  const [firestoreComments, setFirestoreComments] = useState([])
   const [loadedMediaId, setLoadedMediaId] = useState(null)
   const [author, setAuthor] = useState(SITE_META.recipientName)
   const [text, setText] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
-  const loading = loadedMediaId !== memory.id
+
+  const comments = useMemo(() => {
+    if (isTestMode) {
+      return testComments
+        .filter((c) => c.mediaId === memory.id)
+        .sort((a, b) => a.createdAtMs - b.createdAtMs)
+    }
+    return firestoreComments
+  }, [firestoreComments, isTestMode, memory.id, testComments])
+
+  const loading = !isTestMode && loadedMediaId !== memory.id
 
   useEffect(() => {
+    if (isTestMode) return undefined
     const unsub = subscribeCommentsByMedia(
       memory.id,
       (items) => {
-        setComments(items)
+        setFirestoreComments(items)
         setLoadedMediaId(memory.id)
       },
       () => {
@@ -42,7 +64,7 @@ function MemoryDetailModal({ memory, onClose }) {
       },
     )
     return () => unsub()
-  }, [memory.id])
+  }, [isTestMode, memory.id])
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -50,13 +72,23 @@ function MemoryDetailModal({ memory, onClose }) {
     setSubmitting(true)
     setError('')
     try {
-      await addComment({
-        mediaId: memory.id,
-        mediaTitle: memory.title,
-        mediaType: memory.type,
-        author,
-        text,
-      })
+      if (isTestMode) {
+        onAddTestComment?.({
+          mediaId: memory.id,
+          mediaTitle: memory.title,
+          mediaType: memory.type,
+          author,
+          text,
+        })
+      } else {
+        await addComment({
+          mediaId: memory.id,
+          mediaTitle: memory.title,
+          mediaType: memory.type,
+          author,
+          text,
+        })
+      }
       setText('')
     } catch (err) {
       setError(err?.message || 'Gagal mengirim komentar. Coba lagi ya.')
@@ -105,7 +137,13 @@ function MemoryDetailModal({ memory, onClose }) {
         {/* Cream polaroid wrapper inside modal */}
         <div className="cream-paper relative rounded-2xl p-2.5 pb-4">
           <WashiTape position={memory.tapePosition} />
-          <MediaCardFrame memory={memory} mode="modal" aspectClass="aspect-[4/3]" />
+          <MediaCardFrame
+            memory={memory}
+            mode="modal"
+            aspectClass="aspect-[4/3]"
+            onVideoPlay={onVideoPlay}
+            onVideoPause={onVideoPause}
+          />
           <p className="font-doodle mt-3 px-1 text-xl leading-snug text-[#0b1630]">
             {memory.description}
           </p>
@@ -196,9 +234,30 @@ function MemoryDetailModal({ memory, onClose }) {
   )
 }
 
-export function TimeCapsuleStage({ comments = [], onNext }) {
+export function TimeCapsuleStage({
+  comments = [],
+  onNext,
+  onVideoPlay,
+  onVideoPause,
+  returnToFinal = false,
+  onReturnToFinal,
+  isTestMode = false,
+  onAddTestComment,
+}) {
   const [filter, setFilter] = useState('all')
   const [selectedMemory, setSelectedMemory] = useState(null)
+  const { sparkles, emitSparkle } = useSparkleTrail()
+
+  const handleCloseModal = () => {
+    setSelectedMemory(null)
+    onVideoPause?.()
+  }
+
+  useEffect(() => {
+    return () => {
+      onVideoPause?.()
+    }
+  }, [onVideoPause])
 
   const commentCounts = useMemo(() => {
     const map = {}
@@ -210,15 +269,15 @@ export function TimeCapsuleStage({ comments = [], onNext }) {
   }, [comments])
 
   const filtered = useMemo(() => {
-    if (filter === 'image') return MEMORIES.filter((m) => m.type === 'image')
-    if (filter === 'video') return MEMORIES.filter((m) => m.type === 'video')
-    return MEMORIES
+    if (filter === 'photo') return memoriesData.filter((m) => m.type === 'photo')
+    if (filter === 'video') return memoriesData.filter((m) => m.type === 'video')
+    return memoriesData
   }, [filter])
 
   const tabs = [
-    { key: 'all', label: `Semua (${MEMORIES.length})`, icon: Sparkles },
-    { key: 'image', label: 'Foto (20)', icon: ImageIcon },
-    { key: 'video', label: 'Video (10)', icon: Film },
+    { key: 'all', label: `Semua (${memoriesData.length})`, icon: Sparkles },
+    { key: 'photo', label: `Foto (${PHOTO_MEMORIES.length})`, icon: ImageIcon },
+    { key: 'video', label: `Video (${VIDEO_MEMORIES.length})`, icon: Film },
   ]
 
   return (
@@ -228,7 +287,22 @@ export function TimeCapsuleStage({ comments = [], onNext }) {
       exit={{ opacity: 0, y: -20 }}
       transition={SPRING_CONFIG}
       className="relative z-10 px-4 pb-24 pt-5"
+      onPointerMove={(e) => emitSparkle(e.clientX, e.clientY, 1)}
+      onPointerDown={(e) => emitSparkle(e.clientX, e.clientY, 4)}
     >
+      <SparkleTrailOverlay sparkles={sparkles} />
+      {returnToFinal && onReturnToFinal && (
+        <div className="mb-3">
+          <button
+            type="button"
+            onClick={onReturnToFinal}
+            className="inline-flex items-center gap-1.5 rounded-2xl border border-[#d5b26b]/45 bg-[#1a3156]/85 px-3.5 py-2 text-xs font-semibold text-[#d5b26b]"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            Kembali ke Langit Akhir
+          </button>
+        </div>
+      )}
       <div className="mb-4 text-center">
         <span className="inline-flex items-center gap-1.5 rounded-full border border-[#d5b26b]/35 bg-[#1a3156]/80 px-3.5 py-1 text-xs font-medium text-[#d5b26b]">
           Tahap 3–4 · Kapsul Waktu
@@ -304,28 +378,48 @@ export function TimeCapsuleStage({ comments = [], onNext }) {
         })}
       </div>
 
-      {/* Continue CTA */}
-      <div className="mt-10 flex flex-col items-center">
-        <p className="font-doodle mb-2 text-lg text-[#d5b26b]">
-          masih ada surat doa menunggu dibuka
-        </p>
-        <motion.button
-          type="button"
-          onClick={onNext}
-          whileTap={{ scale: 0.95 }}
-          transition={SPRING_CONFIG}
-          className="soft-gold-button inline-flex w-full items-center justify-center gap-2 rounded-2xl px-6 py-3.5 text-sm font-bold"
-        >
-          Lanjut ke Surat Segel Lilin
-          <ArrowRight className="h-4 w-4" />
-        </motion.button>
+      {/* Continue / Return CTA */}
+      <div className="mt-10 flex flex-col items-center gap-2.5">
+        {returnToFinal && onReturnToFinal ? (
+          <motion.button
+            type="button"
+            onClick={onReturnToFinal}
+            whileTap={{ scale: 0.95 }}
+            transition={SPRING_CONFIG}
+            className="soft-gold-button inline-flex w-full items-center justify-center gap-2 rounded-2xl px-6 py-3.5 text-sm font-bold"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            Kembali ke Langit Akhir
+          </motion.button>
+        ) : (
+          <>
+            <p className="font-doodle mb-1 text-lg text-[#d5b26b]">
+              masih ada surat doa menunggu dibuka
+            </p>
+            <motion.button
+              type="button"
+              onClick={onNext}
+              whileTap={{ scale: 0.95 }}
+              transition={SPRING_CONFIG}
+              className="soft-gold-button inline-flex w-full items-center justify-center gap-2 rounded-2xl px-6 py-3.5 text-sm font-bold"
+            >
+              Lanjut ke Surat Segel Lilin
+              <ArrowRight className="h-4 w-4" />
+            </motion.button>
+          </>
+        )}
       </div>
 
       <AnimatePresence>
         {selectedMemory && (
           <MemoryDetailModal
             memory={selectedMemory}
-            onClose={() => setSelectedMemory(null)}
+            onClose={handleCloseModal}
+            onVideoPlay={onVideoPlay}
+            onVideoPause={onVideoPause}
+            isTestMode={isTestMode}
+            testComments={comments}
+            onAddTestComment={onAddTestComment}
           />
         )}
       </AnimatePresence>

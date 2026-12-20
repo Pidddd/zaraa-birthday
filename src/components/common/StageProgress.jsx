@@ -12,7 +12,7 @@ export function StageProgress({ currentStage, onLock }) {
   const activeIdx = STEPS.findIndex((step) => step.key === currentStage)
 
   return (
-    <header className="sticky top-0 z-30 flex items-center justify-between px-4 pb-2 pt-3 backdrop-blur-md bg-[#0b1630]/70 border-b border-[#d5b26b]/15">
+    <header className="sticky top-0 z-30 flex items-center justify-between pl-4 pr-16 pb-2 pt-3 backdrop-blur-md bg-[#0b1630]/70 border-b border-[#d5b26b]/15">
       <div className="flex items-center gap-1.5" aria-label="Progres perjalanan">
         {STEPS.map((step, idx) => {
           const isCurrent = idx === activeIdx

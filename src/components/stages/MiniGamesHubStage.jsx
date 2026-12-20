@@ -14,6 +14,7 @@ import {
   SITE_META,
   SPRING_CONFIG,
 } from '../../config/siteConfig'
+import { addQuizAnswers, isFirebaseConfigured } from '../../lib/firebase'
 import {
   PuffyCameraIcon,
   PuffyStarIcon,
@@ -71,35 +72,56 @@ const GAMES = [
   },
 ]
 
-function MiniQuizAndWhatsApp({ onBackToHub, onFinish }) {
+function MiniQuizAndWhatsApp({
+  onBackToHub,
+  onFinish,
+  isTestMode = false,
+  onAddTestQuizAnswers,
+}) {
   const [step, setStep] = useState('quiz') // 'quiz' | 'whatsapp'
-  const [qIndex, setQIndex] = useState(0)
-  const [answers, setAnswers] = useState({})
-  const [pickedReply, setPickedReply] = useState('')
+  const [answers, setAnswers] = useState(() =>
+    Object.fromEntries(QUIZ_QUESTIONS.map((q) => [q.id, ''])),
+  )
+  const [submitting, setSubmitting] = useState(false)
+  const [quizError, setQuizError] = useState('')
+  const [savedToDb, setSavedToDb] = useState(false)
   const [secretMessage, setSecretMessage] = useState('')
 
-  const currentQ = QUIZ_QUESTIONS[qIndex]
-  const isLastQ = qIndex === QUIZ_QUESTIONS.length - 1
+  const allAnswered = QUIZ_QUESTIONS.every((q) => (answers[q.id] || '').trim().length > 0)
 
-  const handleSelectOption = (option) => {
-    setAnswers((prev) => ({ ...prev, [currentQ.id]: option }))
-    setPickedReply(currentQ.funReply)
-  }
+  const handleSubmitQuiz = async (e) => {
+    e.preventDefault()
+    if (!allAnswered || submitting) return
+    setSubmitting(true)
+    setQuizError('')
 
-  const handleNextQ = () => {
-    setPickedReply('')
-    if (isLastQ) {
+    const payload = QUIZ_QUESTIONS.map((q) => ({
+      question: q.question,
+      answer: (answers[q.id] || '').trim(),
+    }))
+
+    try {
+      if (isTestMode) {
+        onAddTestQuizAnswers?.({ author: 'Raa (Tes)', answers: payload })
+        setSavedToDb(true)
+      } else if (isFirebaseConfigured) {
+        await addQuizAnswers({ author: 'Raa', answers: payload })
+        setSavedToDb(true)
+      }
       setStep('whatsapp')
-    } else {
-      setQIndex((i) => i + 1)
+    } catch (err) {
+      setQuizError(err?.message || 'Gagal menyimpan jawaban kuis, tapi kamu tetap bisa lanjut.')
+    } finally {
+      setSubmitting(false)
     }
   }
 
   const handleSendWhatsApp = (e) => {
     e.preventDefault()
-    const cleanNumber = WHATSAPP_NUMBER.replace(/[^0-9]/g, '')
+    const digits = WHATSAPP_NUMBER.replace(/[^0-9]/g, '')
+    const cleanNumber = digits.startsWith('0') ? `62${digits.slice(1)}` : digits
     const summaryLines = QUIZ_QUESTIONS.map(
-      (q, i) => `${i + 1}. ${answers[q.id] || '-'}`,
+      (q, i) => `${i + 1}. ${q.question}\n   Jawab: ${(answers[q.id] || '-').trim()}`,
     ).join('\n')
 
     const text = [
@@ -107,7 +129,7 @@ function MiniQuizAndWhatsApp({ onBackToHub, onFinish }) {
       '',
       secretMessage.trim() || '(Belum sempat menulis tambahan, tapi terima kasih banyak!)',
       '',
-      '— Jawaban Mini Quiz —',
+      '— Jawaban Kuis Singkat —',
       summaryLines,
     ].join('\n')
 
@@ -123,6 +145,17 @@ function MiniQuizAndWhatsApp({ onBackToHub, onFinish }) {
         transition={SPRING_CONFIG}
         className="space-y-4"
       >
+        {savedToDb && (
+          <div className="flex items-center gap-2 rounded-2xl border border-[#d5b26b]/35 bg-[#1a3156]/85 px-4 py-2.5 text-xs text-[#f3e9da]">
+            <Check className="h-4 w-4 shrink-0 text-[#d5b26b]" />
+            <span>
+              {isTestMode
+                ? 'Jawaban kuis tersimpan sementara di sesi testing (tidak masuk Firestore).'
+                : 'Jawaban kuismu sudah tersimpan dan bakal muncul di Dashboard Akhir!'}
+            </span>
+          </div>
+        )}
+
         <div className="cream-paper relative rounded-3xl p-5 pt-7">
           <WashiTape position="top-center" />
           <div className="flex items-center gap-2 text-[#1a3156]">
@@ -183,76 +216,62 @@ function MiniQuizAndWhatsApp({ onBackToHub, onFinish }) {
   }
 
   return (
-    <motion.div
+    <motion.form
+      onSubmit={handleSubmitQuiz}
       initial={{ opacity: 0, y: 18 }}
       animate={{ opacity: 1, y: 0 }}
       transition={SPRING_CONFIG}
       className="space-y-4"
     >
       <div className="keepsake-card rounded-3xl p-5">
-        <div className="mb-3 flex items-center justify-between">
+        <div className="mb-4 flex items-center justify-between">
           <span className="text-xs font-semibold uppercase tracking-[0.16em] text-[#d5b26b]">
-            Mini Quiz · {qIndex + 1}/{QUIZ_QUESTIONS.length}
+            Mini Quiz Isian Singkat · {QUIZ_QUESTIONS.length} Soal
           </span>
-          <div className="flex gap-1">
-            {QUIZ_QUESTIONS.map((q, idx) => (
-              <span
-                key={q.id}
-                className={`h-1.5 rounded-full transition-all ${
-                  idx === qIndex
-                    ? 'w-5 bg-[#d5b26b]'
-                    : idx < qIndex
-                      ? 'w-1.5 bg-[#f3e9da]'
-                      : 'w-1.5 bg-[#f7f4ee]/25'
-                }`}
-              />
-            ))}
-          </div>
+          <Sparkles className="h-4 w-4 text-[#d5b26b]" />
         </div>
 
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={currentQ.id}
-            initial={{ opacity: 0, x: 18 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -18 }}
-            transition={SPRING_CONFIG}
-          >
-            <h3 className="font-display text-xl font-bold leading-snug text-[#f7f4ee]">
-              {currentQ.question}
-            </h3>
+        <h3 className="font-display text-xl font-bold text-[#f7f4ee]">
+          Coba jawab 3 pertanyaan ini dulu yaa 📝
+        </h3>
+        <p className="font-doodle mt-1 text-xl text-[#f3e9da]/75">
+          ketik jawabanmu bebas, nanti tersimpan di Langit Kenangan!
+        </p>
 
-            <div className="mt-4 space-y-2.5">
-              {currentQ.options.map((opt) => {
-                const selected = answers[currentQ.id] === opt
-                return (
-                  <button
-                    key={opt}
-                    type="button"
-                    onClick={() => handleSelectOption(opt)}
-                    className={`w-full rounded-2xl border px-4 py-3 text-left text-sm transition-all ${
-                      selected
-                        ? 'soft-gold-button font-semibold'
-                        : 'border-[#d5b26b]/30 bg-[#0b1630]/60 text-[#f3e9da]/90 hover:border-[#d5b26b]/65'
-                    }`}
-                  >
-                    {opt}
-                  </button>
-                )
-              })}
-            </div>
+        <div className="mt-4 space-y-4">
+          {QUIZ_QUESTIONS.map((q, idx) => (
+            <label key={q.id} className="block">
+              <span className="flex items-start gap-2 text-sm font-semibold text-[#f7f4ee]">
+                <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#d5b26b] text-[11px] font-bold text-[#0b1630]">
+                  {idx + 1}
+                </span>
+                <span>{q.question}</span>
+              </span>
+              <input
+                type="text"
+                value={answers[q.id] || ''}
+                onChange={(e) =>
+                  setAnswers((prev) => ({ ...prev, [q.id]: e.target.value }))
+                }
+                placeholder={q.placeholder || 'Tulis jawabanmu di sini...'}
+                className="font-doodle mt-2 w-full rounded-2xl border border-[#d5b26b]/40 bg-[#0b1630]/75 px-4 py-2.5 text-2xl text-[#f7f4ee] placeholder-[#f3e9da]/35 focus:border-[#d5b26b] focus:outline-none"
+              />
+            </label>
+          ))}
+        </div>
 
-            {pickedReply && (
-              <motion.p
-                initial={{ opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="font-doodle mt-3 rounded-2xl border border-[#d5b26b]/25 bg-[#0b1630]/60 px-3.5 py-2 text-xl text-[#d5b26b]"
-              >
-                {pickedReply}
-              </motion.p>
-            )}
-          </motion.div>
-        </AnimatePresence>
+        {quizError && (
+          <div className="mt-3 space-y-2 rounded-2xl border border-[#d5b26b]/35 bg-[#0b1630]/70 p-3 text-xs text-[#d5b26b]">
+            <p>{quizError}</p>
+            <button
+              type="button"
+              onClick={() => setStep('whatsapp')}
+              className="underline font-semibold text-[#f3e9da]"
+            >
+              Lanjut ke Pesan WhatsApp
+            </button>
+          </div>
+        )}
       </div>
 
       <div className="flex gap-2.5">
@@ -264,20 +283,19 @@ function MiniQuizAndWhatsApp({ onBackToHub, onFinish }) {
           Mini-Game
         </button>
         <button
-          type="button"
-          onClick={handleNextQ}
-          disabled={!answers[currentQ.id]}
+          type="submit"
+          disabled={!allAnswered || submitting}
           className="soft-gold-button inline-flex flex-1 items-center justify-center gap-2 rounded-2xl px-5 py-3 text-sm font-bold disabled:opacity-45"
         >
-          {isLastQ ? 'Tulis Pesan untuk Pid' : 'Pertanyaan Berikutnya'}
+          {submitting ? 'Menyimpan Jawaban...' : 'Kirim Jawaban & Lanjut'}
           <ArrowRight className="h-4 w-4" />
         </button>
       </div>
-    </motion.div>
+    </motion.form>
   )
 }
 
-export function MiniGamesHubStage({ onNext }) {
+export function MiniGamesHubStage({ onNext, isTestMode = false, onAddTestQuizAnswers }) {
   const [view, setView] = useState('hub') // 'hub' | 'camera' | 'stars' | 'constellation' | 'memory' | 'heart' | 'quiz'
   const [completedGames, setCompletedGames] = useState([])
   const [completionBanner, setCompletionBanner] = useState('')
@@ -466,6 +484,8 @@ export function MiniGamesHubStage({ onNext }) {
             <MiniQuizAndWhatsApp
               onBackToHub={() => setView('hub')}
               onFinish={onNext}
+              isTestMode={isTestMode}
+              onAddTestQuizAnswers={onAddTestQuizAnswers}
             />
           </motion.div>
         )}

@@ -12,7 +12,7 @@ export function AudioButton({ isPlaying, isMuted, onToggle }) {
       transition={SPRING_CONFIG}
       aria-label={isMuted || !isPlaying ? 'Nyalakan musik latar' : 'Bisukan musik latar'}
       title={isMuted || !isPlaying ? 'Nyalakan Musik' : 'Bisukan Musik'}
-      className="fixed bottom-4 right-4 z-50 flex h-11 w-11 items-center justify-center rounded-2xl border border-[#d5b26b]/55 bg-[#1a3156]/90 text-[#d5b26b] backdrop-blur-md"
+      className="fixed top-3 right-3 z-50 flex h-10 w-10 items-center justify-center rounded-2xl border border-[#d5b26b]/55 bg-[#1a3156]/90 text-[#d5b26b] backdrop-blur-md"
       style={{
         boxShadow:
           'inset 0 1px 0 rgba(247,244,238,0.16), 0 10px 24px rgba(11,22,48,0.55)',

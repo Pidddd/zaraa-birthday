@@ -3,6 +3,8 @@ import {
   getFirestore,
   collection,
   addDoc,
+  getDocs,
+  deleteDoc,
   onSnapshot,
   query,
   orderBy,
@@ -139,6 +141,58 @@ export async function addWish({ author, wish, mood }) {
     mood: mood || 'Berharap',
     createdAt: serverTimestamp(),
   })
+}
+
+export function subscribeQuizAnswers(onData, onError) {
+  if (!db) {
+    onData([])
+    return () => {}
+  }
+
+  const q = query(collection(db, 'quiz_answers'), orderBy('createdAt', 'desc'))
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      const items = snapshot.docs.map((doc) => ({
+        id: doc.id,
+        ...doc.data(),
+        createdAtMs: toMillis(doc.data().createdAt),
+      }))
+      onData(items)
+    },
+    (error) => {
+      if (onError) onError(error)
+    },
+  )
+}
+
+export async function addQuizAnswers({ author, answers }) {
+  if (!db) {
+    throw new Error('Firebase belum dikonfigurasi pada file .env')
+  }
+
+  return addDoc(collection(db, 'quiz_answers'), {
+    author: author?.trim() || 'Raa',
+    answers: Array.isArray(answers) ? answers : [],
+    createdAt: serverTimestamp(),
+  })
+}
+
+export async function resetAllTestData() {
+  if (!db) {
+    throw new Error('Firebase belum dikonfigurasi pada file .env')
+  }
+
+  const collections = ['quiz_answers', 'comments', 'wishes']
+  let deletedCount = 0
+
+  for (const colName of collections) {
+    const snap = await getDocs(collection(db, colName))
+    await Promise.all(snap.docs.map((d) => deleteDoc(d.ref)))
+    deletedCount += snap.size
+  }
+
+  return deletedCount
 }
 
 export function formatTimestamp(ms) {

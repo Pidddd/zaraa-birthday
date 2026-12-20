@@ -7,6 +7,8 @@ export function MediaCardFrame({
   mode = 'thumbnail',
   className = '',
   aspectClass = 'aspect-[4/3]',
+  onVideoPlay,
+  onVideoPause,
 }) {
   const [hasError, setHasError] = useState(false)
   const fallbackSrc = useMemo(() => getPlaceholderDataUri(memory), [memory])
@@ -14,45 +16,53 @@ export function MediaCardFrame({
   if (memory.type === 'video') {
     if (mode === 'modal' && !hasError) {
       return (
-        <div className={`relative w-full overflow-hidden rounded-2xl bg-[#0b1630] ${aspectClass} ${className}`}>
+        <div className={`relative w-full overflow-hidden rounded-xl bg-[#0b1630] ${className}`}>
           <video
             src={memory.src}
             controls
+            autoPlay
             playsInline
             preload="metadata"
-            onError={() => setHasError(true)}
-            className="h-full w-full object-cover"
+            onPlay={() => onVideoPlay?.()}
+            onPause={() => onVideoPause?.()}
+            onEnded={() => onVideoPause?.()}
+            onError={() => {
+              onVideoPause?.()
+              setHasError(true)
+            }}
+            className="w-full max-h-72 rounded-xl mx-auto"
           />
         </div>
       )
     }
 
+    const useThumbnailImage = Boolean(memory.thumbnail) && !hasError
+
     return (
       <div className={`relative w-full overflow-hidden rounded-xl bg-[#1a3156] ${aspectClass} ${className}`}>
-        {!hasError ? (
-          <>
-            <video
-              src={memory.src}
-              muted
-              playsInline
-              preload="metadata"
-              onError={() => setHasError(true)}
-              className="h-full w-full object-cover"
-            />
-            <span className="pointer-events-none absolute inset-0 flex items-center justify-center bg-[#0b1630]/35">
-              <span className="flex h-10 w-10 items-center justify-center rounded-full border border-[#f3e9da]/70 bg-[#d5b26b]/90 text-[#0b1630]">
-                <Play className="ml-0.5 h-4 w-4 fill-current" />
-              </span>
-            </span>
-          </>
-        ) : (
+        {useThumbnailImage ? (
           <img
-            src={fallbackSrc}
+            src={memory.thumbnail}
             alt={memory.title}
+            loading="lazy"
+            onError={() => setHasError(true)}
             className="h-full w-full object-cover"
             draggable={false}
           />
+        ) : (
+          <video
+            src={`${memory.src}#t=0.5`}
+            preload="metadata"
+            muted
+            playsInline
+            className="w-full h-full object-cover"
+          />
         )}
+        <span className="pointer-events-none absolute inset-0 flex items-center justify-center bg-[#0b1630]/35">
+          <span className="flex h-11 w-11 items-center justify-center rounded-full border-2 border-[#f3e9da]/85 bg-[#d5b26b]/95 text-[#0b1630] shadow-md">
+            <Play className="ml-0.5 h-5 w-5 fill-current" />
+          </span>
+        </span>
       </div>
     )
   }

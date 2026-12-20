@@ -8,17 +8,37 @@ import {
   Film,
   Search,
   Heart,
+  FileText,
+  Trash2,
 } from 'lucide-react'
 import { MEMORIES } from '../../data/memories'
-import { formatTimestamp, isFirebaseConfigured } from '../../lib/firebase'
+import { formatTimestamp, isFirebaseConfigured, resetAllTestData } from '../../lib/firebase'
 import { SPRING_CONFIG } from '../../config/siteConfig'
 import { MediaCardFrame } from '../common/MediaCardFrame'
 
-export function AdminView({ comments = [], wishes = [], onLock }) {
-  const [tab, setTab] = useState('media') // 'media' | 'wishes'
+export function AdminView({ comments = [], wishes = [], quizAnswers = [], onLock }) {
+  const [tab, setTab] = useState('media') // 'media' | 'wishes' | 'quiz'
   const [search, setSearch] = useState('')
   const [typeFilter, setTypeFilter] = useState('all')
   const [expandedId, setExpandedId] = useState(null)
+  const [confirmReset, setConfirmReset] = useState(false)
+  const [resetting, setResetting] = useState(false)
+  const [resetStatus, setResetStatus] = useState('')
+
+  const handleResetData = async () => {
+    if (resetting) return
+    setResetting(true)
+    setResetStatus('')
+    try {
+      const deleted = await resetAllTestData()
+      setResetStatus(`Berhasil menghapus ${deleted} dokumen tes (komentar, wishes, & kuis).`)
+      setConfirmReset(false)
+    } catch (err) {
+      setResetStatus(err?.message || 'Gagal menghapus data Firestore.')
+    } finally {
+      setResetting(false)
+    }
+  }
 
   const commentsByMedia = useMemo(() => {
     const map = {}
@@ -52,7 +72,7 @@ export function AdminView({ comments = [], wishes = [], onLock }) {
       className="relative z-10 min-h-screen px-4 pb-16 pt-5"
     >
       {/* Header */}
-      <header className="mb-5 flex items-center justify-between gap-3">
+      <header className="mb-5 flex items-center justify-between gap-3 pr-12">
         <div>
           <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#d5b26b]">
             <span className="h-2 w-2 animate-pulse rounded-full bg-[#d5b26b]" />
@@ -79,52 +99,116 @@ export function AdminView({ comments = [], wishes = [], onLock }) {
       )}
 
       {/* Summary Stats */}
-      <div className="mb-5 grid grid-cols-3 gap-2.5">
-        <div className="keepsake-card rounded-2xl p-3 text-center">
-          <span className="font-display block text-xl font-bold text-[#d5b26b]">
+      <div className="mb-5 grid grid-cols-4 gap-2">
+        <div className="keepsake-card rounded-2xl p-2.5 text-center">
+          <span className="font-display block text-lg font-bold text-[#d5b26b]">
             {MEMORIES.length}
           </span>
-          <span className="text-[10px] text-[#f3e9da]/75">Foto & Video</span>
+          <span className="text-[10px] text-[#f3e9da]/75">Media</span>
         </div>
-        <div className="keepsake-card rounded-2xl p-3 text-center">
-          <span className="font-display block text-xl font-bold text-[#d5b26b]">
+        <div className="keepsake-card rounded-2xl p-2.5 text-center">
+          <span className="font-display block text-lg font-bold text-[#d5b26b]">
             {comments.length}
           </span>
           <span className="text-[10px] text-[#f3e9da]/75">Komentar</span>
         </div>
-        <div className="keepsake-card rounded-2xl p-3 text-center">
-          <span className="font-display block text-xl font-bold text-[#d5b26b]">
+        <div className="keepsake-card rounded-2xl p-2.5 text-center">
+          <span className="font-display block text-lg font-bold text-[#d5b26b]">
             {wishes.length}
           </span>
-          <span className="text-[10px] text-[#f3e9da]/75">Make a Wish</span>
+          <span className="text-[10px] text-[#f3e9da]/75">Wishes</span>
+        </div>
+        <div className="keepsake-card rounded-2xl p-2.5 text-center">
+          <span className="font-display block text-lg font-bold text-[#d5b26b]">
+            {quizAnswers.length}
+          </span>
+          <span className="text-[10px] text-[#f3e9da]/75">Kuis</span>
         </div>
       </div>
 
+      {/* Reset Test Data Control */}
+      <div className="mb-4">
+        {!confirmReset ? (
+          <button
+            type="button"
+            onClick={() => {
+              setResetStatus('')
+              setConfirmReset(true)
+            }}
+            className="inline-flex w-full items-center justify-center gap-2 rounded-2xl border border-rose-500/60 bg-rose-600/85 px-4 py-2.5 text-xs font-bold text-[#f7f4ee] shadow-sm active:scale-[0.98] transition-transform"
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+            Hapus / Reset Data Tes
+          </button>
+        ) : (
+          <div className="rounded-2xl border border-rose-500/65 bg-rose-950/75 p-3.5 text-center">
+            <p className="text-xs font-semibold text-[#f7f4ee]">
+              Yakin hapus seluruh data di koleksi `comments`, `wishes`, & `quiz_answers`?
+            </p>
+            <div className="mt-2.5 flex gap-2">
+              <button
+                type="button"
+                onClick={() => setConfirmReset(false)}
+                disabled={resetting}
+                className="flex-1 rounded-xl border border-[#f3e9da]/30 bg-[#1a3156] px-3 py-2 text-xs font-semibold text-[#f3e9da]"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                onClick={handleResetData}
+                disabled={resetting}
+                className="flex-1 rounded-xl bg-rose-600 px-3 py-2 text-xs font-bold text-[#f7f4ee] disabled:opacity-55"
+              >
+                {resetting ? 'Menghapus...' : 'Ya, Hapus Semua'}
+              </button>
+            </div>
+          </div>
+        )}
+        {resetStatus && (
+          <p className="mt-2 rounded-xl border border-[#d5b26b]/30 bg-[#1a3156]/80 px-3 py-2 text-center text-[11px] text-[#d5b26b]">
+            {resetStatus}
+          </p>
+        )}
+      </div>
+
       {/* Tabs */}
-      <div className="mb-4 grid grid-cols-2 gap-2">
+      <div className="mb-4 grid grid-cols-3 gap-1.5">
         <button
           type="button"
           onClick={() => setTab('media')}
-          className={`inline-flex items-center justify-center gap-1.5 rounded-2xl px-4 py-2.5 text-xs font-bold transition-all ${
+          className={`inline-flex items-center justify-center gap-1 rounded-2xl px-2.5 py-2.5 text-[11px] font-bold transition-all ${
             tab === 'media'
               ? 'soft-gold-button'
               : 'border border-[#d5b26b]/30 bg-[#1a3156]/70 text-[#f3e9da]'
           }`}
         >
           <MessageCircle className="h-3.5 w-3.5" />
-          Media & Komentar
+          Media
         </button>
         <button
           type="button"
           onClick={() => setTab('wishes')}
-          className={`inline-flex items-center justify-center gap-1.5 rounded-2xl px-4 py-2.5 text-xs font-bold transition-all ${
+          className={`inline-flex items-center justify-center gap-1 rounded-2xl px-2.5 py-2.5 text-[11px] font-bold transition-all ${
             tab === 'wishes'
               ? 'soft-gold-button'
               : 'border border-[#d5b26b]/30 bg-[#1a3156]/70 text-[#f3e9da]'
           }`}
         >
           <Sparkles className="h-3.5 w-3.5" />
-          Make a Wish ({wishes.length})
+          Wishes ({wishes.length})
+        </button>
+        <button
+          type="button"
+          onClick={() => setTab('quiz')}
+          className={`inline-flex items-center justify-center gap-1 rounded-2xl px-2.5 py-2.5 text-[11px] font-bold transition-all ${
+            tab === 'quiz'
+              ? 'soft-gold-button'
+              : 'border border-[#d5b26b]/30 bg-[#1a3156]/70 text-[#f3e9da]'
+          }`}
+        >
+          <FileText className="h-3.5 w-3.5" />
+          Kuis ({quizAnswers.length})
         </button>
       </div>
 
@@ -146,12 +230,12 @@ export function AdminView({ comments = [], wishes = [], onLock }) {
               type="button"
               onClick={() =>
                 setTypeFilter((prev) =>
-                  prev === 'all' ? 'image' : prev === 'image' ? 'video' : 'all',
+                  prev === 'all' ? 'photo' : prev === 'photo' ? 'video' : 'all',
                 )
               }
               className="inline-flex h-9 shrink-0 items-center gap-1 rounded-2xl border border-[#d5b26b]/35 bg-[#1a3156] px-3 text-[11px] font-semibold text-[#d5b26b]"
             >
-              {typeFilter === 'image' ? (
+              {typeFilter === 'photo' ? (
                 <>
                   <ImageIcon className="h-3.5 w-3.5" /> Foto
                 </>
@@ -231,7 +315,7 @@ export function AdminView({ comments = [], wishes = [], onLock }) {
             })}
           </div>
         </div>
-      ) : (
+      ) : tab === 'wishes' ? (
         <div className="space-y-3">
           {wishes.length === 0 ? (
             <div className="keepsake-card rounded-3xl px-5 py-10 text-center">
@@ -265,6 +349,53 @@ export function AdminView({ comments = [], wishes = [], onLock }) {
                 <p className="mt-1.5 text-right text-[11px] font-semibold text-[#1a3156]/80">
                   — {w.author || 'Zaraa'}
                 </p>
+              </motion.article>
+            ))
+          )}
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {quizAnswers.length === 0 ? (
+            <div className="keepsake-card rounded-3xl px-5 py-10 text-center">
+              <FileText className="mx-auto mb-2 h-8 w-8 text-[#d5b26b]/70" />
+              <p className="font-doodle text-2xl text-[#f3e9da]/80">
+                Belum ada Jawaban Kuis dari Raa 📝
+              </p>
+              <p className="mt-1 text-xs text-[#f3e9da]/55">
+                Jawaban isian singkat yang dikirim Raa akan langsung tampil real-time di sini.
+              </p>
+            </div>
+          ) : (
+            quizAnswers.map((entry) => (
+              <motion.article
+                key={entry.id}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="cream-paper rounded-2xl p-4"
+              >
+                <div className="mb-2.5 flex items-center justify-between gap-2">
+                  <span className="rounded-full bg-[#0b1630] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#d5b26b]">
+                    Jawaban Kuis dari {entry.author || 'Raa'} 📝
+                  </span>
+                  <span className="text-[10px] text-[#1a3156]/65">
+                    {formatTimestamp(entry.createdAtMs)}
+                  </span>
+                </div>
+                <div className="space-y-2.5">
+                  {(entry.answers || []).map((qa, idx) => (
+                    <div
+                      key={idx}
+                      className="rounded-xl border border-[#d5b26b]/45 bg-[#f7f4ee] px-3 py-2"
+                    >
+                      <p className="text-[11px] font-semibold text-[#1a3156]/80">
+                        {idx + 1}. {qa.question}
+                      </p>
+                      <p className="font-doodle mt-0.5 text-xl font-bold leading-snug text-[#0b1630]">
+                        “{qa.answer}”
+                      </p>
+                    </div>
+                  ))}
+                </div>
               </motion.article>
             ))
           )}

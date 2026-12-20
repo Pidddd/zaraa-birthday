@@ -1,8 +1,8 @@
 import { useState, useEffect } from 'react'
 import { motion } from 'framer-motion'
-import confetti from 'canvas-confetti'
 import { RotateCcw, Timer } from 'lucide-react'
 import { SPRING_CONFIG } from '../../config/siteConfig'
+import { triggerDoodleCelebration } from '../../lib/doodleCelebrationBus'
 import { PuffyHeartIcon } from '../doodles/SoftDoodles'
 
 const DURATION = 10
@@ -33,12 +33,7 @@ export function TapHeartGame({ onComplete, onBack }) {
 
   useEffect(() => {
     if (progress >= 100) {
-      confetti({
-        particleCount: 70,
-        spread: 75,
-        origin: { y: 0.52 },
-        colors: ['#d5b26b', '#f3e9da', '#f7f4ee'],
-      })
+      triggerDoodleCelebration({ preset: 'burst', x: 0.5, y: 0.5, count: 28 })
     }
   }, [progress])
 

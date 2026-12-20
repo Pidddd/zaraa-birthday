@@ -1,18 +1,42 @@
 import { motion } from 'framer-motion'
 
 const STARS = [
-  { id: 1, x: 8, y: 12, size: 3, delay: 0.1 },
-  { id: 2, x: 24, y: 7, size: 2, delay: 0.8 },
-  { id: 3, x: 78, y: 10, size: 3.5, delay: 0.4 },
-  { id: 4, x: 91, y: 18, size: 2, delay: 1.2 },
-  { id: 5, x: 14, y: 36, size: 2.5, delay: 1.7 },
-  { id: 6, x: 86, y: 42, size: 3, delay: 0.5 },
-  { id: 7, x: 10, y: 66, size: 2, delay: 1.1 },
-  { id: 8, x: 90, y: 72, size: 2.5, delay: 0.3 },
-  { id: 9, x: 20, y: 88, size: 3, delay: 1.5 },
-  { id: 10, x: 75, y: 92, size: 2, delay: 0.9 },
-  { id: 11, x: 50, y: 5, size: 2, delay: 1.4 },
-  { id: 12, x: 46, y: 82, size: 1.8, delay: 0.6 },
+  { id: 1, x: 8, y: 12, size: 3.5, delay: 0.1 },
+  { id: 2, x: 24, y: 7, size: 2.2, delay: 0.8 },
+  { id: 3, x: 78, y: 10, size: 3.8, delay: 0.4 },
+  { id: 4, x: 91, y: 18, size: 2.4, delay: 1.2 },
+  { id: 5, x: 14, y: 36, size: 2.8, delay: 1.7 },
+  { id: 6, x: 86, y: 42, size: 3.4, delay: 0.5 },
+  { id: 7, x: 10, y: 66, size: 2.2, delay: 1.1 },
+  { id: 8, x: 90, y: 72, size: 2.8, delay: 0.3 },
+  { id: 9, x: 20, y: 88, size: 3.2, delay: 1.5 },
+  { id: 10, x: 75, y: 92, size: 2.4, delay: 0.9 },
+  { id: 11, x: 50, y: 5, size: 2.6, delay: 1.4 },
+  { id: 12, x: 46, y: 82, size: 2.2, delay: 0.6 },
+  { id: 13, x: 34, y: 21, size: 2.4, delay: 0.2 },
+  { id: 14, x: 65, y: 27, size: 3, delay: 1.0 },
+  { id: 15, x: 29, y: 54, size: 2.2, delay: 1.8 },
+  { id: 16, x: 71, y: 59, size: 2.6, delay: 0.7 },
+  { id: 17, x: 56, y: 40, size: 2, delay: 1.3 },
+  { id: 18, x: 12, y: 24, size: 2.6, delay: 0.9 },
+  { id: 19, x: 84, y: 29, size: 2.2, delay: 1.6 },
+  { id: 20, x: 38, y: 74, size: 2.8, delay: 0.4 },
+  { id: 21, x: 61, y: 86, size: 3, delay: 1.1 },
+  { id: 22, x: 94, y: 56, size: 2.5, delay: 0.5 },
+]
+
+const GOLD_DUST = [
+  { id: 1, x: 16, y: 22, size: 5, driftY: -26, duration: 7.5, delay: 0 },
+  { id: 2, x: 78, y: 34, size: 4, driftY: -34, duration: 9, delay: 1.2 },
+  { id: 3, x: 42, y: 64, size: 6, driftY: -28, duration: 8.2, delay: 0.6 },
+  { id: 4, x: 88, y: 78, size: 4.5, driftY: -30, duration: 7.8, delay: 2.1 },
+  { id: 5, x: 24, y: 82, size: 5, driftY: -24, duration: 8.8, delay: 1.6 },
+  { id: 6, x: 62, y: 16, size: 4, driftY: -22, duration: 7.2, delay: 0.9 },
+]
+
+const SHOOTING_STARS = [
+  { id: 1, top: '14%', left: '8%', delay: 2.5, repeatDelay: 8.5 },
+  { id: 2, top: '44%', left: '18%', delay: 7.2, repeatDelay: 11.5 },
 ]
 
 export function StarfieldBackground() {
@@ -51,6 +75,7 @@ export function StarfieldBackground() {
         />
       </svg>
 
+      {/* Twinkling stars */}
       {STARS.map((star) => (
         <motion.span
           key={star.id}
@@ -62,8 +87,56 @@ export function StarfieldBackground() {
             height: `${star.size}px`,
             backgroundColor: star.id % 3 === 0 ? '#d5b26b' : '#f7f4ee',
           }}
-          animate={{ opacity: [0.22, 0.9, 0.22], scale: [0.85, 1.25, 0.85] }}
-          transition={{ duration: 3.2 + (star.id % 3) * 0.6, repeat: Infinity, delay: star.delay, ease: 'easeInOut' }}
+          animate={{ opacity: [0.18, 0.95, 0.18], scale: [0.8, 1.35, 0.8] }}
+          transition={{ duration: 2.6 + (star.id % 4) * 0.55, repeat: Infinity, delay: star.delay, ease: 'easeInOut' }}
+        />
+      ))}
+
+      {/* Floating warm gold dust */}
+      {GOLD_DUST.map((dust) => (
+        <motion.span
+          key={`dust-${dust.id}`}
+          className="absolute rounded-full bg-[#d5b26b]/35 blur-[1px]"
+          style={{
+            left: `${dust.x}%`,
+            top: `${dust.y}%`,
+            width: `${dust.size}px`,
+            height: `${dust.size}px`,
+          }}
+          animate={{
+            y: [0, dust.driftY, 0],
+            x: [0, dust.id % 2 === 0 ? 12 : -12, 0],
+            opacity: [0.15, 0.65, 0.15],
+          }}
+          transition={{
+            duration: dust.duration,
+            repeat: Infinity,
+            delay: dust.delay,
+            ease: 'easeInOut',
+          }}
+        />
+      ))}
+
+      {/* Occasional shooting stars */}
+      {SHOOTING_STARS.map((s) => (
+        <motion.span
+          key={`shoot-${s.id}`}
+          className="absolute h-[2px] w-16 rounded-full"
+          style={{
+            top: s.top,
+            left: s.left,
+            background: 'linear-gradient(90deg, transparent, #f3e9da, #d5b26b)',
+            rotate: 22,
+          }}
+          initial={{ x: -40, y: -12, opacity: 0 }}
+          animate={{ x: 260, y: 100, opacity: [0, 0.95, 0] }}
+          transition={{
+            duration: 1.15,
+            delay: s.delay,
+            repeat: Infinity,
+            repeatDelay: s.repeatDelay,
+            ease: 'easeOut',
+          }}
         />
       ))}
     </div>
@@ -308,14 +381,18 @@ export function GiftBox3D({ isOpen = false }) {
           <path d="M58 112V162" stroke="#f7f4ee" strokeWidth="4" strokeLinecap="round" strokeOpacity="0.7" />
         </g>
 
-        {/* Lid (animated) */}
+        {/* Lid (animated curved spring arc to the side) */}
         <motion.g
           animate={
             isOpen
-              ? { y: -62, x: 18, rotate: 24, opacity: 0.95 }
+              ? { y: [0, -78, -54], x: [0, 16, 48], rotate: [0, 16, 36], opacity: 0.96 }
               : { y: 0, x: 0, rotate: 0, opacity: 1 }
           }
-          transition={{ type: 'spring', stiffness: 220, damping: 14 }}
+          transition={
+            isOpen
+              ? { type: 'spring', stiffness: 170, damping: 14, duration: 0.85 }
+              : { type: 'spring', stiffness: 220, damping: 18 }
+          }
           style={{ originX: '110px', originY: '90px' }}
         >
           {/* Bow left */}

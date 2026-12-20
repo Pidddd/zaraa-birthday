@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { motion } from 'framer-motion'
-import confetti from 'canvas-confetti'
 import { RotateCcw } from 'lucide-react'
 import { SPRING_CONFIG } from '../../config/siteConfig'
+import { triggerDoodleCelebration } from '../../lib/doodleCelebrationBus'
 
 // Heart constellation coordinates in 0..300 x 0..260 SVG space
 const HEART_STARS = [
@@ -32,12 +32,7 @@ export function ConstellationGame({ onComplete, onBack }) {
       setConnected(updated)
       setWrongId(null)
       if (updated.length === HEART_STARS.length) {
-        confetti({
-          particleCount: 60,
-          spread: 70,
-          origin: { y: 0.5 },
-          colors: ['#d5b26b', '#f3e9da', '#f7f4ee'],
-        })
+        triggerDoodleCelebration({ preset: 'stars', x: 0.5, y: 0.45, count: 24 })
       }
     } else if (!connected.includes(id)) {
       setWrongId(id)

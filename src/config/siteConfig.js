@@ -1,7 +1,8 @@
 export const WHATSAPP_NUMBER = '087848791740'
 export const BGM_SRC = '/music/bgm.mp3'
 
-export const PASSCODE_ZARAA = '2213'
+export const PASSCODE_ZARAA = '2212'
+export const PASSCODE_TEST = '1313'
 export const PASSCODE_ADMIN = '1308'
 
 export const SPRING_CONFIG = {
@@ -14,75 +15,46 @@ export const SITE_META = {
   recipientName: 'Zaraa',
   senderName: 'Pid',
   title: 'Celestial Keepsake',
-  birthdayTagline: 'Hari spesial yang dibungkus bintang, doa, dan kenangan kecil.',
+  birthdayTagline: 'Hihihi udah umur 20 nih, bocah sudah tuaa😘.',
   closingQuote: 'Semoga setiap langkah Zaraa selalu ditemani langit yang teduh dan cahaya yang hangat.',
 }
 
 export const LETTER_CONTENT = {
   sealLabel: 'Z',
-  dateLine: '19 Desember · Edisi Spesial',
-  greeting: 'Untuk Zaraa yang paling hangat,',
+  dateLine: '22 Desember · Edisi Spesial',
+  greeting: 'Happy 20th cantikuuu💗😘',
   paragraphs: [
-    'Selamat ulang tahun, Zaraa. Di antara ribuan hari yang berlalu begitu cepat, hari ini selalu jadi alasan paling manis untuk berhenti sejenak dan merayakan betapa berharganya kehadiranmu.',
-    'Terima kasih sudah menjadi sosok yang membawa tawa sederhana, cerita random yang selalu bikin ringan, dan kehangatan yang pelan-pelan membuat dunia di sekitarmu terasa lebih lembut.',
-    'Semoga di usia yang baru ini, langkahmu selalu dimudahkan, kesehatan selalu menjagamu, hati selalu punya ruang tenang untuk pulang, dan setiap mimpi baik yang diam-diam kamu simpan menemukan jalannya satu per satu.',
-    'Jangan pernah ragu untuk bersinar dengan caramu sendiri. Kalaupun ada hari yang terasa mendung, ingat selalu bahwa kamu tidak pernah berjalan sendirian.',
+    'Selamat ulang tahun, Cantikkk. bocah sudah umur 20 ya hihihi, selamat yaa sayangg💖 sebelum lanjut aku mau minta maaf karena di ulang tahun ke 20 kamu ini aku ga bisa dateng atau ada di sisi kamu🥲 maaf yaa sekali lagii🫶🫶',
+    'tapi yang terpenting aku mau mengucapkan terima kasih banyakk sama kamu, karena sudah bareng terus sama aku kurang lebih 4 tahun, terima kasii banyak yaa💖',
+    'oke gausa panjangan panjang biar nanti aja yang panjang di chat hehe, intinya doa terbaik selalu buat kamu, sehat sehat terus yaa jangan lupaa makan, jangan lupaa bahagia juga okk, jangan lupaa ada aku juga hehe💖😘',
+    'itu ajaa yaa singkat padet dan jelas wkwk💖😘',
   ],
   doaList: [
-    'Diberi kesehatan lahir batin dan hati yang selalu lapang.',
-    'Dipertemukan dengan orang-orang baik di setiap musim hidup.',
-    'Dimudahkan semua rencana, karya, dan harapan yang sedang diperjuangkan.',
-    'Selalu punya alasan kecil untuk tersenyum setiap pagi.',
+    'Dipermudah selalu jalanya',
+    'Dipertemukan dengan orang-orang baik.',
+    'Semoga nurut sama ayah ibuu.',
+    'Selalu bahagia yaaa, aamiin.',
   ],
   closing: 'Dengan doa paling tulus,',
   signature: 'Pid',
-  postscript: 'P.S. Setelah membaca surat ini, tulis satu doa di halaman berikutnya ya — biar tersimpan di langit kecil ini.',
+  postscript: 'P.S. Setelah membaca surat ini, tulis doa atau apapun itu yang kamu harapkan kedepanya di halaman berikutnya ya.',
 }
 
 export const QUIZ_QUESTIONS = [
   {
     id: 'q1',
-    question: 'Menurut kamu, hal paling ikonik dari kenangan kita sejauh ini apa?',
-    options: [
-      'Obrolan random yang tiba-tiba dalam banget',
-      'Tawa receh yang nggak tahu mulai dari mana',
-      'Foto-foto spontan yang ternyata paling berharga',
-      'Semuanya, nggak bisa pilih satu!',
-    ],
-    funReply: 'Jawaban yang paling benar memang selalu yang paling hangat di ingatan.',
+    question: 'berapa kali aku kasih kamu bunga?',
+    placeholder: 'Tulis jawabanmu di sini...',
   },
   {
     id: 'q2',
-    question: 'Kalau langit malam ini bisa kasih satu hadiah instan buat Zaraa, mau pilih apa?',
-    options: [
-      'Istirahat paling nyenyak tanpa beban pikiran',
-      'Semua rencana tahun depan berjalan mulus',
-      'Liburan tenang dengan pemandangan favorit',
-      'Keberuntungan kecil setiap hari tanpa henti',
-    ],
-    funReply: 'Amin paling kencang! Semoga semesta diam-diam sedang menyiapkannya.',
+    question: 'pertama kali aku bonceng kamu, kita kemana?',
+    placeholder: 'Ingat-ingat dulu hayoo...',
   },
   {
     id: 'q3',
-    question: 'Vibe ulang tahun yang paling menggambarkan Zaraa hari ini?',
-    options: [
-      'Bintang emas yang kalem tapi bersinar',
-      'Kopi hangat di pagi yang pelan',
-      'Surat tulisan tangan bersegel lilin',
-      'Kombinasi lembut semuanya sekaligus',
-    ],
-    funReply: 'Persis banget sama halaman ini — hangat, manis, dan penuh bintang kecil.',
-  },
-  {
-    id: 'q4',
-    question: 'Seberapa siap Zaraa menyambut bab baru di usia yang sekarang?',
-    options: [
-      'Siap banget, let’s go!',
-      'Sedikit deg-degan tapi excited',
-      'Jalanin pelan-pelan yang penting bahagia',
-      'Siap asal tetap ditemani doa baik',
-    ],
-    funReply: 'Apa pun temponya, kamu nggak harus buru-buru. Kamu sudah hebat sejauh ini.',
+    question: 'pertanyaan mudah, kapan tanggal lahir aku?',
+    placeholder: 'Contoh: 14 Agustus ...',
   },
 ]
 
@@ -102,11 +74,15 @@ export const POSITIVE_WORDS = [
 export const GESTURE_MESSAGES = {
   love: {
     label: 'Gestur Love Terdeteksi',
-    message: 'Semoga hati Zaraa selalu penuh cinta yang lembut, tenang, dan nggak pernah kurang.',
+    message: 'Atapuuuu💗',
   },
   peace: {
     label: 'Gestur Peace Terdeteksi',
-    message: 'Damai selalu buat pikiran dan langkahmu di setiap hari yang akan datang, Zaraa.',
+    message: '✌️😁✌️',
+  },
+  metal: {
+    label: 'Mode Disko Aktif 🤘',
+    message: 'Gas joget duluuu 🪩🎶⚡',
   },
 }
 
@@ -124,14 +100,14 @@ export const DASHBOARD_KEEPSAKE_NOTES = [
     id: 'note-1',
     author: 'Pid',
     label: 'Catatan Emas',
-    text: 'Tetap jadi Zaraa yang hangat ya. Dunia butuh lebih banyak kebaikan sederhana seperti yang kamu bawa.',
+    text: 'Tetap jadi diri kamu sendiri yaa sayangg💖',
     rotation: -4,
   },
   {
     id: 'note-2',
     author: 'Doa Langit',
     label: 'Ucapan',
-    text: 'Semoga setiap langkah kecil di tahun baru ini berujung pada kabar baik yang tidak disangka-sangka.',
+    text: 'Semoga setiap langkah kecil kamu di tahun baru ini berujung pada kabar baik yang tidak disangka-sangka.',
     rotation: 3,
   },
 ]

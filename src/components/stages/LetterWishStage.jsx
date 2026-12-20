@@ -3,11 +3,15 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { ArrowRight, Send, Sparkles, Check, Heart } from 'lucide-react'
 import { LETTER_CONTENT, SITE_META, SPRING_CONFIG } from '../../config/siteConfig'
 import { addWish, formatTimestamp, isFirebaseConfigured } from '../../lib/firebase'
+import { playSparkleChime } from '../../lib/soundEffects'
+import { triggerDoodleCelebration } from '../../lib/doodleCelebrationBus'
+import { useSparkleTrail } from '../../hooks/useSparkleTrail'
+import { SparkleTrailOverlay } from '../common/SparkleTrail'
 import { WaxEnvelope3D, WashiTape, DoodleSparkle } from '../doodles/SoftDoodles'
 
 const MOODS = ['Berharap', 'Bersyukur', 'Bahagia', 'Tenang']
 
-export function LetterWishStage({ wishes = [], onNext }) {
+export function LetterWishStage({ wishes = [], onNext, isTestMode = false, onAddTestWish }) {
   const [phase, setPhase] = useState('sealed') // 'sealed' | 'letter' | 'wish'
   const [envelopeOpen, setEnvelopeOpen] = useState(false)
   const [wishText, setWishText] = useState('')
@@ -16,9 +20,18 @@ export function LetterWishStage({ wishes = [], onNext }) {
   const [submitting, setSubmitting] = useState(false)
   const [savedNotice, setSavedNotice] = useState(false)
   const [error, setError] = useState('')
+  const { sparkles, emitSparkle } = useSparkleTrail()
 
-  const handleOpenEnvelope = () => {
+  const handleOpenEnvelope = (e) => {
+    if (envelopeOpen) return
     setEnvelopeOpen(true)
+    playSparkleChime()
+    if (e?.clientX && e?.clientY) {
+      emitSparkle(e.clientX, e.clientY, 12)
+    } else {
+      emitSparkle(window.innerWidth / 2, window.innerHeight / 2, 12)
+    }
+    triggerDoodleCelebration({ preset: 'petals', count: 18 })
     window.setTimeout(() => {
       setPhase('letter')
     }, 680)
@@ -31,7 +44,11 @@ export function LetterWishStage({ wishes = [], onNext }) {
     setError('')
     setSavedNotice(false)
     try {
-      await addWish({ author, wish: wishText, mood })
+      if (isTestMode) {
+        onAddTestWish?.({ author, wish: wishText, mood })
+      } else {
+        await addWish({ author, wish: wishText, mood })
+      }
       setWishText('')
       setSavedNotice(true)
     } catch (err) {
@@ -49,6 +66,7 @@ export function LetterWishStage({ wishes = [], onNext }) {
       transition={SPRING_CONFIG}
       className="relative z-10 px-5 pb-20 pt-5"
     >
+      <SparkleTrailOverlay sparkles={sparkles} />
       <div className="mb-4 text-center">
         <span className="inline-flex items-center gap-1.5 rounded-full border border-[#d5b26b]/35 bg-[#1a3156]/80 px-3.5 py-1 text-xs font-medium text-[#d5b26b]">
           Tahap 5–6 · {phase === 'wish' ? 'Make a Wish' : 'Surat Ucapan & Doa'}
@@ -181,7 +199,7 @@ export function LetterWishStage({ wishes = [], onNext }) {
                 Make a Wish
               </h2>
               <p className="font-doodle mt-1 text-2xl text-[#d5b26b]">
-                tulis satu harapan terbaikmu hari ini
+                tulis harapan kamu di sinii
               </p>
             </div>
 
@@ -250,7 +268,11 @@ export function LetterWishStage({ wishes = [], onNext }) {
                   className="mt-3 flex items-center gap-2 rounded-xl bg-[#0b1630] px-3.5 py-2.5 text-xs text-[#f3e9da]"
                 >
                   <Check className="h-4 w-4 shrink-0 text-[#d5b26b]" />
-                  <span>Harapanmu sudah terkirim ke langit Firestore!</span>
+                  <span>
+                    {isTestMode
+                      ? 'Harapan tes ditampilkan sementara (Mode Testing).'
+                      : 'Harapanmu sudah terkirim ke langit Firestore!'}
+                  </span>
                 </motion.div>
               )}
 
