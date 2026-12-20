@@ -4,6 +4,7 @@ import { X, Wind, RotateCcw } from 'lucide-react'
 import { SPRING_CONFIG } from '../../config/siteConfig'
 import { playGiftPopChime, playSparkleChime } from '../../lib/soundEffects'
 import { triggerDoodleCelebration } from '../../lib/doodleCelebrationBus'
+import { useLockBodyScroll } from '../../hooks/useLockBodyScroll'
 
 // Strict palette + soft dusty rose accent
 const BALLOON_COLORS = ['#f3e9da', '#d5b26b', '#e8998d']
@@ -150,6 +151,7 @@ function CakeInteractiveModal({ onClose }) {
   // 'lit' | 'countdown' | 'blown'
   const [phase, setPhase] = useState('lit')
   const [count, setCount] = useState(1)
+  useLockBodyScroll(true)
 
   useEffect(() => {
     if (phase !== 'countdown') return
@@ -178,7 +180,7 @@ function CakeInteractiveModal({ onClose }) {
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       onClick={onClose}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0b1630]/85 px-5 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0b1630]/85 px-5 backdrop-blur-sm overscroll-contain"
     >
       <motion.div
         initial={{ opacity: 0, scale: 0.88, y: 24 }}
@@ -186,7 +188,7 @@ function CakeInteractiveModal({ onClose }) {
         exit={{ opacity: 0, scale: 0.9, y: 16 }}
         transition={SPRING_CONFIG}
         onClick={(e) => e.stopPropagation()}
-        className="keepsake-card relative w-full max-w-sm rounded-3xl px-6 pb-6 pt-6 text-center"
+        className="keepsake-card relative max-h-[90vh] w-full max-w-sm overflow-y-auto overscroll-contain no-scrollbar rounded-3xl px-6 pb-6 pt-6 text-center"
       >
         <button
           type="button"

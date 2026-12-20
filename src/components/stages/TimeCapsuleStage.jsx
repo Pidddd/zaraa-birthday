@@ -21,6 +21,7 @@ import {
 import { WashiTape } from '../doodles/SoftDoodles'
 import { MediaCardFrame } from '../common/MediaCardFrame'
 import { useSparkleTrail } from '../../hooks/useSparkleTrail'
+import { useLockBodyScroll } from '../../hooks/useLockBodyScroll'
 import { SparkleTrailOverlay } from '../common/SparkleTrail'
 
 function MemoryDetailModal({
@@ -38,6 +39,7 @@ function MemoryDetailModal({
   const [text, setText] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
+  useLockBodyScroll(true)
 
   const comments = useMemo(() => {
     if (isTestMode) {
@@ -103,7 +105,7 @@ function MemoryDetailModal({
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       onClick={onClose}
-      className="fixed inset-0 z-50 flex items-end justify-center bg-[#0b1630]/82 p-3 backdrop-blur-sm sm:items-center"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-[#0b1630]/82 p-3 backdrop-blur-sm overscroll-contain sm:items-center"
     >
       <motion.div
         initial={{ opacity: 0, y: 40, scale: 0.96 }}
@@ -111,7 +113,7 @@ function MemoryDetailModal({
         exit={{ opacity: 0, y: 30, scale: 0.96 }}
         transition={SPRING_CONFIG}
         onClick={(e) => e.stopPropagation()}
-        className="relative max-h-[90vh] w-full max-w-md overflow-y-auto no-scrollbar rounded-3xl border border-[#d5b26b]/45 bg-[#1a3156] p-4 text-[#f7f4ee]"
+        className="relative max-h-[90vh] w-full max-w-md overflow-y-auto overscroll-contain no-scrollbar rounded-3xl border border-[#d5b26b]/45 bg-[#1a3156] p-4 text-[#f7f4ee]"
         style={{
           boxShadow:
             'inset 0 1px 0 rgba(247,244,238,0.12), 0 24px 60px rgba(11,22,48,0.7)',
@@ -167,7 +169,7 @@ function MemoryDetailModal({
             </p>
           )}
 
-          <div className="max-h-44 space-y-2 overflow-y-auto pr-1 no-scrollbar">
+          <div className="max-h-44 space-y-2 overflow-y-auto overscroll-contain pr-1 no-scrollbar">
             {loading ? (
               <p className="py-3 text-center text-xs text-[#f3e9da]/65">Memuat komentar...</p>
             ) : comments.length === 0 ? (

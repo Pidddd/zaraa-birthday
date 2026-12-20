@@ -25,6 +25,7 @@ import { triggerDoodleCelebration } from '../../lib/doodleCelebrationBus'
 import { PuffyStarIcon, WashiTape, DoodleSparkle } from '../doodles/SoftDoodles'
 import { MediaCardFrame } from '../common/MediaCardFrame'
 import { StickerEffectsOverlay } from './StickerEffectsOverlay'
+import { useLockBodyScroll } from '../../hooks/useLockBodyScroll'
 
 function StickerDoodleIcon({ id }) {
   switch (id) {
@@ -123,6 +124,7 @@ export function FinalDashboardStage({
   onReplay,
 }) {
   const [showCurtain, setShowCurtain] = useState(true)
+  useLockBodyScroll(showCurtain)
   const [poppedSticker, setPoppedSticker] = useState(null)
   const [activeStickerFx, setActiveStickerFx] = useState(null)
   const fxTimerRef = useRef(null)
