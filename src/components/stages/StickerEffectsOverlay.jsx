@@ -180,7 +180,7 @@ function CakeInteractiveModal({ onClose }) {
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       onClick={onClose}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0b1630]/85 px-5 backdrop-blur-sm overscroll-contain"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0b1630]/85 p-4 sm:p-6 backdrop-blur-sm overscroll-contain"
     >
       <motion.div
         initial={{ opacity: 0, scale: 0.88, y: 24 }}
@@ -188,7 +188,8 @@ function CakeInteractiveModal({ onClose }) {
         exit={{ opacity: 0, scale: 0.9, y: 16 }}
         transition={SPRING_CONFIG}
         onClick={(e) => e.stopPropagation()}
-        className="keepsake-card relative max-h-[90vh] w-full max-w-sm overflow-y-auto overscroll-contain no-scrollbar rounded-3xl px-6 pb-6 pt-6 text-center"
+        style={{ WebkitOverflowScrolling: 'touch' }}
+        className="keepsake-card relative w-full max-w-lg max-h-[82dvh] overflow-y-auto overscroll-contain touch-pan-y no-scrollbar rounded-3xl px-6 pb-20 pt-6 text-center"
       >
         <button
           type="button"

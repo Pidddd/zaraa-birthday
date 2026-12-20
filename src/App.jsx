@@ -2,7 +2,12 @@ import { useState, useEffect, useRef, useCallback } from 'react'
 import { AnimatePresence } from 'framer-motion'
 import { FlaskConical, LogOut } from 'lucide-react'
 import { BGM_SRC } from './config/siteConfig'
-import { subscribeAllComments, subscribeWishes, subscribeQuizAnswers } from './lib/firebase'
+import {
+  subscribeAllComments,
+  subscribeWishes,
+  subscribeQuizAnswers,
+  hasExistingUserData,
+} from './lib/firebase'
 import { StarfieldBackground } from './components/doodles/SoftDoodles'
 import { DoodleCelebration } from './components/DoodleCelebration'
 import { AudioButton } from './components/common/AudioButton'
@@ -100,11 +105,21 @@ export default function App() {
     setIsMuted(nextMuted)
   }, [isMuted, isPlaying, startBgm])
 
-  const handleUnlockZaraa = () => {
+  const handleUnlockZaraa = async () => {
     setIsTestMode(false)
     setReturnToFinal(false)
     startBgm()
-    setStage('gift')
+
+    const alreadyHasLocalSnapshot =
+      comments.length > 0 || wishes.length > 0 || quizAnswers.length > 0
+    if (alreadyHasLocalSnapshot) {
+      setStage('final')
+      scrollTop()
+      return
+    }
+
+    const existsInFirestore = await hasExistingUserData()
+    setStage(existsInFirestore ? 'final' : 'gift')
     scrollTop()
   }
 

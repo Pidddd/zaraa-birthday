@@ -9,6 +9,7 @@ import {
   query,
   orderBy,
   where,
+  limit,
   serverTimestamp,
 } from 'firebase/firestore'
 
@@ -176,6 +177,20 @@ export async function addQuizAnswers({ author, answers }) {
     answers: Array.isArray(answers) ? answers : [],
     createdAt: serverTimestamp(),
   })
+}
+
+export async function hasExistingUserData() {
+  if (!db) return false
+
+  const collections = ['quiz_answers', 'wishes', 'comments']
+  try {
+    const snaps = await Promise.all(
+      collections.map((colName) => getDocs(query(collection(db, colName), limit(1)))),
+    )
+    return snaps.some((snap) => !snap.empty)
+  } catch {
+    return false
+  }
 }
 
 export async function resetAllTestData() {

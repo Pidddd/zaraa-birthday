@@ -586,7 +586,7 @@ tapuuu cantikk love u moree💖💖`}
           className="soft-gold-button inline-flex w-full items-center justify-center gap-2 rounded-2xl px-5 py-3.5 text-sm font-bold"
         >
           <RotateCcw className="h-4 w-4" />
-          Ulangi Perjalanan dari Awal
+          Ulangi Perjalanan Kado 🎁
         </button>
       </motion.section>
     </div>

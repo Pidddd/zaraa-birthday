@@ -105,16 +105,17 @@ function MemoryDetailModal({
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       onClick={onClose}
-      className="fixed inset-0 z-50 flex items-end justify-center bg-[#0b1630]/82 p-3 backdrop-blur-sm overscroll-contain sm:items-center"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0b1630]/82 p-4 sm:p-6 backdrop-blur-sm overscroll-contain"
     >
       <motion.div
-        initial={{ opacity: 0, y: 40, scale: 0.96 }}
+        initial={{ opacity: 0, y: 24, scale: 0.96 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
-        exit={{ opacity: 0, y: 30, scale: 0.96 }}
+        exit={{ opacity: 0, y: 20, scale: 0.96 }}
         transition={SPRING_CONFIG}
         onClick={(e) => e.stopPropagation()}
-        className="relative max-h-[90vh] w-full max-w-md overflow-y-auto overscroll-contain no-scrollbar rounded-3xl border border-[#d5b26b]/45 bg-[#1a3156] p-4 text-[#f7f4ee]"
+        className="relative w-full max-w-lg max-h-[82dvh] overflow-y-auto overscroll-contain touch-pan-y no-scrollbar rounded-3xl border border-[#d5b26b]/45 bg-[#1a3156] p-4 pb-20 text-[#f7f4ee]"
         style={{
+          WebkitOverflowScrolling: 'touch',
           boxShadow:
             'inset 0 1px 0 rgba(247,244,238,0.12), 0 24px 60px rgba(11,22,48,0.7)',
         }}
