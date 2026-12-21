@@ -8,9 +8,12 @@ import {
   Calendar,
   FileText,
   ArrowRight,
+  X,
+  Moon,
 } from 'lucide-react'
 import {
   DASHBOARD_KEEPSAKE_NOTES,
+  BEHIND_THE_SCENES_POINTS,
   SITE_META,
   SPRING_CONFIG,
 } from '../../config/siteConfig'
@@ -115,6 +118,70 @@ function launchFireworks() {
   }, 420)
 }
 
+function BehindTheScenesModal({ onClose }) {
+  useLockBodyScroll(true)
+
+  return (
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      onClick={onClose}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0b1630]/85 p-4 sm:p-6 backdrop-blur-sm overscroll-contain"
+    >
+      <motion.div
+        initial={{ opacity: 0, y: 24, scale: 0.94 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        exit={{ opacity: 0, y: 18, scale: 0.94 }}
+        transition={SPRING_CONFIG}
+        onClick={(e) => e.stopPropagation()}
+        style={{ WebkitOverflowScrolling: 'touch' }}
+        className="cream-paper paper-lines relative w-full max-w-lg max-h-[82dvh] overflow-y-auto overscroll-contain touch-pan-y no-scrollbar rounded-3xl px-5 pb-20 pt-7 text-left"
+      >
+        <WashiTape position="top-center" />
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Tutup pop-up konsep"
+          className="absolute right-4 top-4 flex h-8 w-8 items-center justify-center rounded-xl border border-[#1a3156]/25 bg-[#f7f4ee] text-[#0b1630]"
+        >
+          <X className="h-4 w-4" />
+        </button>
+
+        <p className="font-doodle flex items-center gap-1.5 text-xl font-bold text-[#1a3156]">
+          <Moon className="h-4 w-4 text-[#d5b26b]" />
+          Sinopsis Konsep Web
+        </p>
+        <h3 className="font-display mt-1 text-2xl font-bold text-[#0b1630]">
+          Di Balik Layar Web Ini 🌙
+        </h3>
+
+        <ol className="mt-4 space-y-2.5">
+          {BEHIND_THE_SCENES_POINTS.map((point, idx) => (
+            <li
+              key={idx}
+              className="flex items-start gap-3 rounded-2xl border border-[#d5b26b]/50 bg-[#f7f4ee]/90 px-3.5 py-3"
+            >
+              <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#0b1630] text-xs font-bold text-[#d5b26b]">
+                {idx + 1}
+              </span>
+              <p className="text-sm leading-relaxed text-[#0b1630]/90">{point}</p>
+            </li>
+          ))}
+        </ol>
+
+        <button
+          type="button"
+          onClick={onClose}
+          className="mt-5 inline-flex w-full items-center justify-center rounded-2xl border border-[#d5b26b]/55 bg-[#0b1630] px-5 py-3 text-sm font-bold text-[#d5b26b]"
+        >
+          Hehe Mengerti ✨
+        </button>
+      </motion.div>
+    </motion.div>
+  )
+}
+
 export function FinalDashboardStage({
   comments = [],
   wishes = [],
@@ -129,8 +196,20 @@ export function FinalDashboardStage({
   useLockBodyScroll(showCurtain)
   const [poppedSticker, setPoppedSticker] = useState(null)
   const [activeStickerFx, setActiveStickerFx] = useState(null)
+  const [showConceptModal, setShowConceptModal] = useState(false)
   const fxTimerRef = useRef(null)
   const boardRef = useRef(null)
+
+  const handleOpenConcept = () => {
+    setShowConceptModal(true)
+    playSparkleChime()
+    onRegisterModalOpen?.(() => setShowConceptModal(false))
+  }
+
+  const handleCloseConcept = () => {
+    setShowConceptModal(false)
+    onNotifyModalClosed?.()
+  }
 
   useEffect(() => {
     triggerDoodleCelebration({ preset: 'gift', x: 0.5, y: 0.42 })
@@ -216,6 +295,9 @@ export function FinalDashboardStage({
           onNotifyModalClosed?.()
         }}
       />
+      <AnimatePresence>
+        {showConceptModal && <BehindTheScenesModal onClose={handleCloseConcept} />}
+      </AnimatePresence>
       <AnimatePresence>
         {showCurtain && (
           <motion.div
@@ -311,18 +393,31 @@ export function FinalDashboardStage({
             ))}
           </div>
 
-          {/* Rayakan Lagi Celebration Button */}
-          <motion.button
-            type="button"
-            onClick={launchFireworks}
-            whileTap={{ scale: 0.95 }}
-            whileHover={{ scale: 1.02 }}
-            transition={SPRING_CONFIG}
-            className="soft-gold-button mt-4 inline-flex items-center justify-center gap-2 rounded-2xl px-5 py-2.5 text-xs font-bold"
-          >
-            <Sparkles className="h-3.5 w-3.5" />
-            Rayakan Lagi
-          </motion.button>
+          {/* Action Buttons: Rayakan Lagi & Kenapa Temanya Begini */}
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+            <motion.button
+              type="button"
+              onClick={launchFireworks}
+              whileTap={{ scale: 0.95 }}
+              whileHover={{ scale: 1.02 }}
+              transition={SPRING_CONFIG}
+              className="soft-gold-button inline-flex items-center justify-center gap-1.5 rounded-2xl px-4 py-2.5 text-xs font-bold"
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              Rayakan Lagi
+            </motion.button>
+
+            <motion.button
+              type="button"
+              onClick={handleOpenConcept}
+              whileTap={{ scale: 0.95 }}
+              whileHover={{ scale: 1.02 }}
+              transition={SPRING_CONFIG}
+              className="inline-flex items-center justify-center gap-1.5 rounded-2xl border border-[#d5b26b]/55 bg-[#0b1630]/80 px-4 py-2.5 text-xs font-semibold text-[#f3e9da]"
+            >
+              Kenapa temanya begini? ✨
+            </motion.button>
+          </div>
         </div>
 
         {/* Kartu Profil "Tentang Si Ulang Tahun" (Soft 3D Doodle / Scrapbook) */}

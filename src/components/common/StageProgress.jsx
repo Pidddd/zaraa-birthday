@@ -2,6 +2,8 @@ import { Lock } from 'lucide-react'
 
 const STEPS = [
   { key: 'gift', label: 'Kado' },
+  { key: 'gift1', label: 'Kado #1' },
+  { key: 'gift2', label: 'Kado #2' },
   { key: 'capsule', label: 'Kapsul' },
   { key: 'letter', label: 'Surat & Doa' },
   { key: 'games', label: 'Mini-Game' },

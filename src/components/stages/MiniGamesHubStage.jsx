@@ -10,6 +10,7 @@ import {
 } from 'lucide-react'
 import {
   QUIZ_QUESTIONS,
+  TREAT_OPTIONS,
   WHATSAPP_NUMBER,
   SITE_META,
   SPRING_CONFIG,
@@ -85,6 +86,8 @@ function MiniQuizAndWhatsApp({
   const [submitting, setSubmitting] = useState(false)
   const [quizError, setQuizError] = useState('')
   const [savedToDb, setSavedToDb] = useState(false)
+  const [selectedTreat, setSelectedTreat] = useState(TREAT_OPTIONS[0])
+  const [customTreat, setCustomTreat] = useState('')
   const [secretMessage, setSecretMessage] = useState('')
 
   const allAnswered = QUIZ_QUESTIONS.every((q) => (answers[q.id] || '').trim().length > 0)
@@ -120,13 +123,18 @@ function MiniQuizAndWhatsApp({
     e.preventDefault()
     const digits = WHATSAPP_NUMBER.replace(/[^0-9]/g, '')
     const cleanNumber = digits.startsWith('0') ? `62${digits.slice(1)}` : digits
+    const treatChoice =
+      selectedTreat === 'Isi sendiri...'
+        ? customTreat.trim() || 'Rahasia dulu deh hehe'
+        : selectedTreat
     const summaryLines = QUIZ_QUESTIONS.map(
       (q, i) => `${i + 1}. ${q.question}\n   Jawab: ${(answers[q.id] || '-').trim()}`,
     ).join('\n')
 
     const text = [
-      `Halo ${SITE_META.senderName}! Ini pesan khusus dari ${SITE_META.recipientName} di web ulang tahun:`,
+      `Hai ${SITE_META.senderName}! Pilihan traktiran aku: ${treatChoice}.`,
       '',
+      'Pesan buat kamu:',
       secretMessage.trim() || '(Belum sempat menulis tambahan, tapi terima kasih banyak!)',
       '',
       '— Jawaban Kuis Singkat —',
@@ -172,7 +180,55 @@ function MiniQuizAndWhatsApp({
             Saat dikirim, WhatsApp akan langsung terbuka dengan isi pesanmu.
           </p>
 
-          <form onSubmit={handleSendWhatsApp} className="mt-4 space-y-3">
+          <form onSubmit={handleSendWhatsApp} className="mt-4 space-y-4">
+            {/* Pilihan Traktiran / Hadiah Jajan */}
+            <div className="rounded-2xl border border-[#d5b26b]/55 bg-[#f7f4ee]/90 p-3.5">
+              <p className="font-doodle text-xl font-bold text-[#0b1630]">
+                Mau aku beliin apa nih? 🎁
+              </p>
+              <div className="mt-2.5 space-y-2">
+                {TREAT_OPTIONS.map((option) => {
+                  const isActive = selectedTreat === option
+                  return (
+                    <button
+                      key={option}
+                      type="button"
+                      onClick={() => setSelectedTreat(option)}
+                      className={`flex w-full items-center justify-between rounded-2xl border px-3.5 py-2.5 text-left text-xs font-semibold transition-all ${
+                        isActive
+                          ? 'border-[#0b1630] bg-[#0b1630] text-[#d5b26b]'
+                          : 'border-[#d5b26b]/50 bg-[#f3e9da]/70 text-[#0b1630]/85 hover:border-[#1a3156]'
+                      }`}
+                    >
+                      <span>{option}</span>
+                      <span
+                        className={`flex h-4 w-4 items-center justify-center rounded-full border ${
+                          isActive
+                            ? 'border-[#d5b26b] bg-[#d5b26b] text-[#0b1630]'
+                            : 'border-[#1a3156]/35'
+                        }`}
+                      >
+                        {isActive && <Check className="h-2.5 w-2.5 stroke-[3]" />}
+                      </span>
+                    </button>
+                  )
+                })}
+              </div>
+
+              {selectedTreat === 'Isi sendiri...' && (
+                <motion.input
+                  initial={{ opacity: 0, y: -6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  type="text"
+                  value={customTreat}
+                  onChange={(e) => setCustomTreat(e.target.value)}
+                  placeholder="Tulis jajanan/hadiah maumu di sini..."
+                  maxLength={80}
+                  className="font-doodle mt-2.5 w-full rounded-xl border border-[#d5b26b]/70 bg-[#f7f4ee] px-3.5 py-2 text-xl text-[#0b1630] placeholder-[#1a3156]/40 focus:border-[#1a3156] focus:outline-none"
+                />
+              )}
+            </div>
+
             <textarea
               value={secretMessage}
               onChange={(e) => setSecretMessage(e.target.value)}

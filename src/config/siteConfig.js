@@ -1,5 +1,6 @@
 export const WHATSAPP_NUMBER = '087848791740'
 export const BGM_SRC = '/music/bgm.mp3'
+export const BGM_PLAYLIST = ['/music/bgm.mp3', '/music/bgm2.mp3', '/music/bgm3.mp3']
 
 export const PASSCODE_ZARAA = '2212'
 export const PASSCODE_TEST = '1313'
@@ -110,4 +111,33 @@ export const DASHBOARD_KEEPSAKE_NOTES = [
     text: 'Semoga setiap langkah kecil kamu di tahun baru ini berujung pada kabar baik yang tidak disangka-sangka.',
     rotation: 3,
   },
+]
+
+// Placeholder teks Kado Fisik #1 (Baju) — silakan edit sesuai keinginanmu
+export const GIFT_1_TEXT = {
+  badge: 'Kado Spesial #1',
+  title: 'Baju Spesial Buat Raa',
+  caption: 'Semoga nyaman dipakai yaa!',
+  body: '[EDIT TEKS KADO #1 DI src/config/siteConfig.js -> GIFT_1_TEXT] Aku pilihin baju ini khusus buat ulang tahun ke-20 kamu. Semoga pas, nyaman, dan bikin kamu makin cantik tiap kali dipakai!',
+}
+
+// Placeholder teks Kado Fisik #2 (Gantungan Kucing) — silakan edit sesuai keinginanmu
+export const GIFT_2_TEXT = {
+  badge: 'Kado Spesial #2',
+  title: 'Gantungan Kucing Gemas',
+  caption: 'Biar ada teman lucu di tasmu',
+  body: '[EDIT TEKS KADO #2 DI src/config/siteConfig.js -> GIFT_2_TEXT] Nah satu lagi nih, gantungan kucing lucu biar tiap kali kamu lihat tas atau kunci, kamu langsung inget sama aku hehe.',
+}
+
+export const TREAT_OPTIONS = [
+  'Dimsum mentai + Tianlala',
+  'Donut',
+  'Isi sendiri...',
+]
+
+export const BEHIND_THE_SCENES_POINTS = [
+  'warna navy, kalo tidak salah kamu suka warna navy',
+  'kalo kamu sadar ini banyak bintang karena aku ingat kamu menyebutku bintang dulu',
+  'lagu? hmm karna bagus dan oke buat kamu mungkin😁',
+  'oiya fitur kamera (semoga kamu bisa) itu ada disko karena kamu suka diskotik🤭',
 ]

@@ -377,6 +377,12 @@ export function GiftBox3D({ isOpen = false }) {
           <rect x="96" y="96" width="28" height="86" fill="#d5b26b" stroke="#f7f4ee" strokeOpacity="0.55" strokeWidth="1.5" />
           {/* Horizontal accent ribbon */}
           <rect x="44" y="132" width="132" height="16" fill="#1a3156" fillOpacity="0.16" />
+          {/* Tiny hanging gift tag */}
+          <g transform="translate(132, 114) rotate(10)">
+            <rect x="0" y="0" width="26" height="18" rx="5" fill="#f7f4ee" stroke="#d5b26b" strokeWidth="1.8" />
+            <circle cx="5" cy="9" r="2" fill="#d5b26b" />
+            <path d="M10 7H21M10 11.5H18" stroke="#1a3156" strokeOpacity="0.45" strokeWidth="1.6" strokeLinecap="round" />
+          </g>
           {/* Tactile highlight */}
           <path d="M58 112V162" stroke="#f7f4ee" strokeWidth="4" strokeLinecap="round" strokeOpacity="0.7" />
         </g>
@@ -430,6 +436,233 @@ export function GiftBox3D({ isOpen = false }) {
             <circle cx="138" cy="74" r="4.5" fill="#d5b26b" />
           </motion.g>
         )}
+      </svg>
+    </div>
+  )
+}
+
+export function GiftBoxLargeVintage({ isOpen = false }) {
+  return (
+    <div className="relative flex h-56 w-68 items-center justify-center select-none">
+      {/* Warm coral/gold glow radiating when unfolded */}
+      <motion.div
+        className="absolute h-48 w-56 rounded-full blur-2xl"
+        style={{ background: 'radial-gradient(circle, rgba(245,203,190,0.55) 0%, rgba(213,178,107,0.35) 55%, transparent 75%)' }}
+        animate={{
+          scale: isOpen ? [0.85, 1.35, 1.2] : [0.95, 1.05, 0.95],
+          opacity: isOpen ? [0.3, 0.9, 0.7] : [0.22, 0.4, 0.22],
+        }}
+        transition={{ duration: isOpen ? 0.85 : 2.8, repeat: isOpen ? 0 : Infinity, ease: 'easeInOut' }}
+      />
+
+      <svg className="relative z-10 h-52 w-68 overflow-visible" viewBox="0 0 280 210" fill="none">
+        {/* Soft shadow */}
+        <ellipse cx="140" cy="186" rx="108" ry="13" fill="#0b1630" fillOpacity="0.6" />
+
+        {/* Inner glowing cavity visible as box splits open */}
+        <rect x="44" y="76" width="192" height="100" rx="22" fill="#0b1630" stroke="#d5b26b" strokeWidth="2.4" />
+        <motion.ellipse
+          cx="140"
+          cy="122"
+          rx="74"
+          ry="36"
+          fill="#f5cbbe"
+          animate={{ opacity: isOpen ? [0.15, 0.75, 0.55] : 0.08, scale: isOpen ? 1.1 : 0.8 }}
+          transition={{ duration: 0.7 }}
+        />
+
+        {/* Floating golden shirt silhouette rising out when opened */}
+        {isOpen && (
+          <motion.g
+            initial={{ y: 24, opacity: 0, scale: 0.6 }}
+            animate={{ y: -36, opacity: 1, scale: 1 }}
+            transition={{ type: 'spring', stiffness: 150, damping: 14, delay: 0.12 }}
+          >
+            <path
+              d="M112 96 L124 88 C131 94 149 94 156 88 L168 96 L178 112 L164 118 L158 110 V142 H122 V110 L116 118 L102 112 Z"
+              fill="#f3e9da"
+              stroke="#d5b26b"
+              strokeWidth="2.8"
+              strokeLinejoin="round"
+            />
+            <circle cx="140" cy="112" r="3" fill="#d97d75" />
+          </motion.g>
+        )}
+
+        {/* Left Half of Vintage Suitcase Box (unfolds left) */}
+        <motion.g
+          animate={isOpen ? { x: -38, rotate: -12, opacity: 0.92 } : { x: 0, rotate: 0, opacity: 1 }}
+          transition={{ type: 'spring', stiffness: 170, damping: 15 }}
+          style={{ originX: '44px', originY: '176px' }}
+        >
+          <path
+            d="M40 94 C40 82 50 72 62 72 H140 V178 H62 C50 178 40 168 40 156 Z"
+            fill="#d97d75"
+            stroke="#f5cbbe"
+            strokeWidth="3.2"
+            strokeLinejoin="round"
+          />
+          {/* Vintage corner patch */}
+          <path d="M40 94 C40 82 50 72 62 72 H72 V94 Z" fill="#f5cbbe" fillOpacity="0.45" />
+          <path d="M40 156 C40 168 50 178 62 178 H72 V156 Z" fill="#f5cbbe" fillOpacity="0.45" />
+          {/* Horizontal luggage strap */}
+          <rect x="42" y="116" width="98" height="18" fill="#f5cbbe" fillOpacity="0.55" />
+          <rect x="74" y="72" width="16" height="106" fill="#f5cbbe" fillOpacity="0.35" />
+          {/* Highlight */}
+          <path d="M54 96 V150" stroke="#f7f4ee" strokeOpacity="0.55" strokeWidth="3.2" strokeLinecap="round" />
+        </motion.g>
+
+        {/* Right Half of Vintage Suitcase Box (unfolds right) */}
+        <motion.g
+          animate={isOpen ? { x: 38, rotate: 12, opacity: 0.92 } : { x: 0, rotate: 0, opacity: 1 }}
+          transition={{ type: 'spring', stiffness: 170, damping: 15 }}
+          style={{ originX: '240px', originY: '176px' }}
+        >
+          <path
+            d="M140 72 H218 C230 72 240 82 240 94 V156 C240 168 230 178 218 178 H140 Z"
+            fill="#d97d75"
+            stroke="#f5cbbe"
+            strokeWidth="3.2"
+            strokeLinejoin="round"
+          />
+          {/* Vintage corner patch */}
+          <path d="M208 72 H218 C230 72 240 82 240 94 H208 Z" fill="#f5cbbe" fillOpacity="0.45" />
+          <path d="M208 156 H240 C240 168 230 178 218 178 H208 Z" fill="#f5cbbe" fillOpacity="0.45" />
+          {/* Horizontal luggage strap */}
+          <rect x="140" y="116" width="98" height="18" fill="#f5cbbe" fillOpacity="0.55" />
+          <rect x="190" y="72" width="16" height="106" fill="#f5cbbe" fillOpacity="0.35" />
+        </motion.g>
+
+        {/* Large Curved Satin Bow on top (unties & floats away when opened) */}
+        <motion.g
+          animate={
+            isOpen
+              ? { y: -44, scale: 1.18, opacity: 0 }
+              : { y: 0, scale: 1, opacity: 1 }
+          }
+          transition={{ duration: 0.55, ease: 'easeOut' }}
+          style={{ originX: '140px', originY: '72px' }}
+        >
+          {/* Ribbon tails */}
+          <path d="M132 76 C116 96, 102 104, 92 114" stroke="#f5cbbe" strokeWidth="7" strokeLinecap="round" />
+          <path d="M148 76 C164 96, 178 104, 188 114" stroke="#f5cbbe" strokeWidth="7" strokeLinecap="round" />
+          {/* Big satin loops */}
+          <path
+            d="M140 70 C114 34, 72 42, 78 66 C83 84, 118 80, 140 70Z"
+            fill="#f5cbbe"
+            stroke="#d5b26b"
+            strokeWidth="2.8"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M140 70 C166 34, 208 42, 202 66 C197 84, 162 80, 140 70Z"
+            fill="#f5cbbe"
+            stroke="#d5b26b"
+            strokeWidth="2.8"
+            strokeLinejoin="round"
+          />
+          <circle cx="140" cy="70" r="11" fill="#d5b26b" stroke="#f7f4ee" strokeWidth="2.4" />
+        </motion.g>
+      </svg>
+    </div>
+  )
+}
+
+export function GiftBoxMiniHexagon({ isOpen = false }) {
+  return (
+    <div className="relative flex h-52 w-52 items-center justify-center select-none">
+      {/* Warm teal & gold soft halo */}
+      <motion.div
+        className="absolute h-40 w-40 rounded-full blur-2xl"
+        style={{ background: 'radial-gradient(circle, rgba(143,193,181,0.45) 0%, rgba(43,92,117,0.35) 55%, transparent 75%)' }}
+        animate={{
+          scale: isOpen ? [0.9, 1.4, 1.15] : [0.94, 1.06, 0.94],
+          opacity: isOpen ? [0.35, 0.85, 0.55] : [0.25, 0.45, 0.25],
+        }}
+        transition={{ duration: isOpen ? 0.8 : 2.4, repeat: isOpen ? 0 : Infinity, ease: 'easeInOut' }}
+      />
+
+      <svg className="relative z-10 h-48 w-48 overflow-visible" viewBox="0 0 200 200" fill="none">
+        {/* Soft shadow */}
+        <ellipse cx="100" cy="174" rx="56" ry="11" fill="#0b1630" fillOpacity="0.6" />
+
+        {/* Cute Hexagon Jewelry Box Body */}
+        <g>
+          <polygon
+            points="52,96 148,96 160,132 134,166 66,166 40,132"
+            fill="#2b5c75"
+            stroke="#8fc1b5"
+            strokeWidth="3.2"
+            strokeLinejoin="round"
+          />
+          {/* Facet shading */}
+          <polygon points="100,96 148,96 160,132 134,166 100,166" fill="#8fc1b5" fillOpacity="0.18" />
+          {/* Vertical ribbon */}
+          <rect x="90" y="96" width="20" height="70" fill="#8fc1b5" fillOpacity="0.85" />
+          {/* Tiny star motifs on front */}
+          <circle cx="68" cy="128" r="3" fill="#d5b26b" />
+          <circle cx="132" cy="128" r="3" fill="#d5b26b" />
+          <circle cx="74" cy="146" r="2" fill="#f7f4ee" fillOpacity="0.7" />
+          <circle cx="126" cy="146" r="2" fill="#f7f4ee" fillOpacity="0.7" />
+          {/* Little gold bell charm at front */}
+          <circle cx="100" cy="116" r="7.5" fill="#d5b26b" stroke="#f7f4ee" strokeWidth="2" />
+          <path d="M96 118H104" stroke="#0b1630" strokeWidth="1.6" strokeLinecap="round" />
+        </g>
+
+        {/* Bouncy cat-charm silhouette popping out when opened */}
+        {isOpen && (
+          <motion.g
+            initial={{ y: 24, scale: 0.3, opacity: 0 }}
+            animate={{ y: -44, scale: [0.3, 1.25, 1], opacity: 1 }}
+            transition={{ type: 'spring', stiffness: 300, damping: 13 }}
+          >
+            <path
+              d="M84 96 L88 78 L98 86 H102 L112 78 L116 96 C118 106 110 114 100 114 C90 114 82 106 84 96Z"
+              fill="#f3e9da"
+              stroke="#d5b26b"
+              strokeWidth="2.6"
+              strokeLinejoin="round"
+            />
+            <circle cx="94" cy="99" r="2.2" fill="#0b1630" />
+            <circle cx="106" cy="99" r="2.2" fill="#0b1630" />
+            <path d="M98 103 Q100 105 102 103" stroke="#0b1630" strokeWidth="1.6" strokeLinecap="round" />
+          </motion.g>
+        )}
+
+        {/* Hexagonal Lid (pops straight up & spins when opened) */}
+        <motion.g
+          animate={
+            isOpen
+              ? { y: -88, x: 12, rotate: 340, scale: 0.9, opacity: 0.9 }
+              : { y: 0, x: 0, rotate: 0, scale: 1, opacity: 1 }
+          }
+          transition={{ type: 'spring', stiffness: 210, damping: 14 }}
+          style={{ originX: '100px', originY: '84px' }}
+        >
+          {/* Petite ribbon bow */}
+          <path
+            d="M100 72 C88 52, 68 56, 72 68 C75 78, 92 76, 100 72Z"
+            fill="#d5b26b"
+            stroke="#f7f4ee"
+            strokeWidth="2.2"
+          />
+          <path
+            d="M100 72 C112 52, 132 56, 128 68 C125 78, 108 76, 100 72Z"
+            fill="#d5b26b"
+            stroke="#f7f4ee"
+            strokeWidth="2.2"
+          />
+          <circle cx="100" cy="71" r="6.5" fill="#f3e9da" stroke="#d5b26b" strokeWidth="2.2" />
+          {/* Hexagonal lid cap */}
+          <polygon
+            points="44,78 156,78 148,100 52,100"
+            fill="#8fc1b5"
+            stroke="#f7f4ee"
+            strokeWidth="2.8"
+            strokeLinejoin="round"
+          />
+          <rect x="90" y="78" width="20" height="22" fill="#d5b26b" />
+        </motion.g>
       </svg>
     </div>
   )

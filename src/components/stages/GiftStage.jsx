@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { ArrowRight, Sparkles } from 'lucide-react'
+import { Sparkles } from 'lucide-react'
 import { SITE_META, SPRING_CONFIG } from '../../config/siteConfig'
 import { playGiftPopChime } from '../../lib/soundEffects'
 import { triggerDoodleCelebration } from '../../lib/doodleCelebrationBus'
@@ -196,10 +196,9 @@ export function GiftStage({ onNext }) {
                 onClick={onNext}
                 whileTap={{ scale: 0.95 }}
                 transition={SPRING_CONFIG}
-                className="inline-flex flex-1 items-center justify-center gap-2 rounded-2xl bg-[#0b1630] px-5 py-3 text-sm font-semibold text-[#f3e9da] border border-[#d5b26b]/50"
+                className="inline-flex flex-1 items-center justify-center gap-2 rounded-2xl bg-[#0b1630] px-4 py-3 text-xs sm:text-sm font-semibold text-[#f3e9da] border border-[#d5b26b]/50"
               >
-                Masuk Kapsul Waktu
-                <ArrowRight className="h-4 w-4 text-[#d5b26b]" />
+                Buka Kado Spesial #1 ✨ ➔
               </motion.button>
             </div>
           </motion.div>

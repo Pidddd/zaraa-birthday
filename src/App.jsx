@@ -1,29 +1,30 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { AnimatePresence } from 'framer-motion'
 import { FlaskConical, LogOut } from 'lucide-react'
-import { BGM_SRC } from './config/siteConfig'
+import { BGM_PLAYLIST, GIFT_1_TEXT, GIFT_2_TEXT } from './config/siteConfig'
 import {
   subscribeAllComments,
   subscribeWishes,
   subscribeQuizAnswers,
   hasExistingUserData,
 } from './lib/firebase'
-import { StarfieldBackground } from './components/doodles/SoftDoodles'
+import { GlobalStarfield } from './components/common/GlobalStarfield'
 import { DoodleCelebration } from './components/DoodleCelebration'
 import { AudioButton } from './components/common/AudioButton'
 import { StageProgress } from './components/common/StageProgress'
 import { PasscodeGate } from './components/stages/PasscodeGate'
 import { GiftStage } from './components/stages/GiftStage'
+import { PhysicalGiftStage } from './components/stages/PhysicalGiftStage'
 import { TimeCapsuleStage } from './components/stages/TimeCapsuleStage'
 import { LetterWishStage } from './components/stages/LetterWishStage'
 import { MiniGamesHubStage } from './components/stages/MiniGamesHubStage'
 import { FinalDashboardStage } from './components/stages/FinalDashboardStage'
 import { AdminView } from './components/admin/AdminView'
 
-const STAGE_ORDER = ['gift', 'capsule', 'letter', 'games', 'final']
+const STAGE_ORDER = ['gift', 'gift1', 'gift2', 'capsule', 'letter', 'games', 'final']
 
 export default function App() {
-  // 'gate' | 'gift' | 'capsule' | 'letter' | 'games' | 'final' | 'admin'
+  // 'gate' | 'gift' | 'gift1' | 'gift2' | 'capsule' | 'letter' | 'games' | 'final' | 'admin'
   const [stage, setStage] = useState('gate')
   const [isTestMode, setIsTestMode] = useState(false)
   const [returnToFinal, setReturnToFinal] = useState(false)
@@ -38,9 +39,14 @@ export default function App() {
   const [testWishes, setTestWishes] = useState([])
   const [testQuizAnswers, setTestQuizAnswers] = useState([])
 
+  // 3-song looping playlist state
   const audioRef = useRef(null)
+  const [trackIndex, setTrackIndex] = useState(0)
   const [isPlaying, setIsPlaying] = useState(false)
   const [isMuted, setIsMuted] = useState(false)
+  const shouldPlayRef = useRef(false)
+  const isDuckedRef = useRef(false)
+  const failedTracksRef = useRef(new Set())
 
   // Refs for Browser History API & modal back-button handling
   const stageRef = useRef(stage)
@@ -147,11 +153,23 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
+  const findNextAvailableTrack = useCallback((currentIdx) => {
+    const total = BGM_PLAYLIST.length
+    for (let offset = 1; offset <= total; offset++) {
+      const candidate = (currentIdx + offset) % total
+      if (!failedTracksRef.current.has(candidate)) {
+        return candidate
+      }
+    }
+    return null
+  }, [])
+
   const startBgm = useCallback(async () => {
     const audio = audioRef.current
     if (!audio) return
+    shouldPlayRef.current = true
     audio.muted = false
-    audio.volume = 0.45
+    audio.volume = isDuckedRef.current ? 0.08 : 0.45
     try {
       await audio.play()
       setIsPlaying(true)
@@ -161,13 +179,48 @@ export default function App() {
     }
   }, [])
 
+  // Seamlessly play next track whenever trackIndex changes while music is active
+  useEffect(() => {
+    const audio = audioRef.current
+    if (!audio || !shouldPlayRef.current) return
+    audio.volume = isDuckedRef.current ? 0.08 : 0.45
+    audio.muted = isMuted
+    audio.play().catch(() => {})
+  }, [trackIndex, isMuted])
+
+  const handleTrackEnded = useCallback(() => {
+    const nextIdx = findNextAvailableTrack(trackIndex)
+    if (nextIdx === null) return
+
+    if (nextIdx === trackIndex) {
+      // Only 1 valid track available: replay from start smoothly
+      const audio = audioRef.current
+      if (audio) {
+        audio.currentTime = 0
+        audio.play().catch(() => {})
+      }
+      return
+    }
+    setTrackIndex(nextIdx)
+  }, [findNextAvailableTrack, trackIndex])
+
+  const handleTrackError = useCallback(() => {
+    failedTracksRef.current.add(trackIndex)
+    const nextIdx = findNextAvailableTrack(trackIndex)
+    if (nextIdx !== null && nextIdx !== trackIndex) {
+      setTrackIndex(nextIdx)
+    }
+  }, [findNextAvailableTrack, trackIndex])
+
   const duckBgm = useCallback(() => {
+    isDuckedRef.current = true
     if (audioRef.current) {
       audioRef.current.volume = 0.08
     }
   }, [])
 
   const restoreBgm = useCallback(() => {
+    isDuckedRef.current = false
     if (audioRef.current) {
       audioRef.current.volume = 0.45
     }
@@ -288,28 +341,29 @@ export default function App() {
     ])
   }, [])
 
-  const isZaraaJourney = ['gift', 'capsule', 'letter', 'games', 'final'].includes(stage)
+  const isZaraaJourney = STAGE_ORDER.includes(stage)
   const activeComments = isTestMode ? testComments : comments
   const activeWishes = isTestMode ? testWishes : wishes
   const activeQuizAnswers = isTestMode ? testQuizAnswers : quizAnswers
 
   return (
     <div className="min-h-screen w-full bg-[#0b1630] text-[#f7f4ee]">
-      {/* Global persistent background music */}
+      {/* Global persistent 3-song looping playlist */}
       <audio
         ref={audioRef}
-        src={BGM_SRC}
-        loop
+        src={BGM_PLAYLIST[trackIndex]}
         preload="auto"
         onPlay={() => setIsPlaying(true)}
         onPause={() => setIsPlaying(false)}
+        onEnded={handleTrackEnded}
+        onError={handleTrackError}
       />
 
-      <StarfieldBackground />
+      <GlobalStarfield />
       <DoodleCelebration />
 
       {/* Mobile-first centered canvas */}
-      <main className="relative mx-auto min-h-screen w-full max-w-md overflow-x-hidden">
+      <main className="relative z-10 mx-auto min-h-screen w-full max-w-md overflow-x-hidden">
         {isZaraaJourney && (
           <StageProgress
             currentStage={stage}
@@ -330,6 +384,32 @@ export default function App() {
           {stage === 'gift' && (
             <GiftStage
               key="gift"
+              onNext={() => handleGoTo('gift1')}
+            />
+          )}
+
+          {stage === 'gift1' && (
+            <PhysicalGiftStage
+              key="gift1"
+              giftNumber={1}
+              imageSrc="/media/gift-baju.png"
+              textConfig={GIFT_1_TEXT}
+              teaserText="Ayo siapkan kadomu dulu yang paling besar dulu ya... 📦✨"
+              teaserButtonLabel="Sudah Siap! Ayo Buka Kadonya Sekarang 🎁"
+              nextLabel="Lanjut ke Kado Spesial #2 💝 ➔"
+              onNext={() => handleGoTo('gift2')}
+            />
+          )}
+
+          {stage === 'gift2' && (
+            <PhysicalGiftStage
+              key="gift2"
+              giftNumber={2}
+              imageSrc="/media/gift-kucing.png"
+              textConfig={GIFT_2_TEXT}
+              teaserText="Ayo siapkan kadomu dulu yang paling kecil sekarang... 🎁✨"
+              teaserButtonLabel="Sudah Siap! Ayo Buka Kadonya Sekarang 💝"
+              nextLabel="Masuk ke Kapsul Waktu ⏳ ➔"
               onNext={() => handleGoTo('capsule')}
             />
           )}
