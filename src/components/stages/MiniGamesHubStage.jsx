@@ -176,7 +176,7 @@ function MiniQuizAndWhatsApp({
             Pesan Khusus untuk {SITE_META.senderName}
           </h3>
           <p className="mt-1 text-xs leading-relaxed text-[#1a3156]/80">
-            Pesan ini <strong className="text-[#0b1630]">tidak disimpan ke database</strong>.
+            Pesan ini tidak disimpan disini jadi aku harap kamu kirim yaa!!.
             Saat dikirim, WhatsApp akan langsung terbuka dengan isi pesanmu.
           </p>
 
@@ -184,7 +184,7 @@ function MiniQuizAndWhatsApp({
             {/* Pilihan Traktiran / Hadiah Jajan */}
             <div className="rounded-2xl border border-[#d5b26b]/55 bg-[#f7f4ee]/90 p-3.5">
               <p className="font-doodle text-xl font-bold text-[#0b1630]">
-                Mau aku beliin apa nih? 🎁
+                Sebelum kamu isi pesan buat aku, Mau aku traktir apa nih? 
               </p>
               <div className="mt-2.5 space-y-2">
                 {TREAT_OPTIONS.map((option) => {

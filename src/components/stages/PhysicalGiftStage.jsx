@@ -201,8 +201,8 @@ export function PhysicalGiftStage({
                   ? 'Membuka Kado Besar...'
                   : 'Pop! Kejutan Kecil...'
                 : isLargeBox
-                  ? 'Kado Spesial #1'
-                  : 'Kado Spesial #2'}
+                  ? 'Kado #1'
+                  : 'Kado #2'}
             </h2>
 
             <p className="font-doodle mt-1.5 text-2xl text-[#d5b26b]">

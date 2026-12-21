@@ -423,7 +423,7 @@ export default function App() {
               textConfig={GIFT_1_TEXT}
               teaserText="Ayo siapkan kadomu dulu yang paling besar dulu ya... 📦✨"
               teaserButtonLabel="Sudah Siap! Ayo Buka Kadonya Sekarang 🎁"
-              nextLabel="Lanjut ke Kado Spesial #2 💝 ➔"
+              nextLabel="Lanjut ke Kado #2 💝 ➔"
               onNext={() => handleGoTo('gift2')}
             />
           )}

@@ -32,7 +32,7 @@ const RAW_MEMORIES = [
     src: '/media/bocahkecil.jpg',
     date: '23 Jun 2023',
     title: 'Bocah Kecil',
-    description: 'ini foto kamu kecill, lucu tapi gatau kenapa aku sudah langsung melihat bocah preman di sini🤭🤭.',
+    description: 'ini foto kamu kecill, ini buat kamu inget juga kamu sudah sejauh ini sayangg🫶 im so proud of u😘 lucu tapi gatau kenapa aku sudah langsung melihat bocah preman di sini🤭🤭.',
   },
   {
     id: 'mem-05',

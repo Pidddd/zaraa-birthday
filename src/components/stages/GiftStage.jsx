@@ -198,7 +198,7 @@ export function GiftStage({ onNext }) {
                 transition={SPRING_CONFIG}
                 className="inline-flex flex-1 items-center justify-center gap-2 rounded-2xl bg-[#0b1630] px-4 py-3 text-xs sm:text-sm font-semibold text-[#f3e9da] border border-[#d5b26b]/50"
               >
-                Buka Kado Spesial #1 ✨ ➔
+                Buka Kado #1 ✨ ➔
               </motion.button>
             </div>
           </motion.div>

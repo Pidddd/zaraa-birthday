@@ -45,7 +45,7 @@ export const QUIZ_QUESTIONS = [
   {
     id: 'q1',
     question: 'berapa kali aku kasih kamu bunga?',
-    placeholder: 'Tulis jawabanmu di sini...',
+    placeholder: 'aku juga lupa kali hihi',
   },
   {
     id: 'q2',
@@ -55,7 +55,7 @@ export const QUIZ_QUESTIONS = [
   {
     id: 'q3',
     question: 'pertanyaan mudah, kapan tanggal lahir aku?',
-    placeholder: 'Contoh: 14 Agustus ...',
+    placeholder: 'Contoh: 22 desember gitu ...',
   },
 ]
 
@@ -115,16 +115,16 @@ export const DASHBOARD_KEEPSAKE_NOTES = [
 
 // Placeholder teks Kado Fisik #1 (Baju) — silakan edit sesuai keinginanmu
 export const GIFT_1_TEXT = {
-  badge: 'Kado Spesial #1',
-  title: 'Baju Spesial Buat Raa',
+  badge: 'Kado  #1',
+  title: 'Baju Buat Raa',
   caption: 'Semoga nyaman dipakai yaa!',
   body: 'baju? blouse? ya aku kurang tau pastinya apa tpi kayak karna aku ga pernah kasih kamu semacam baju gitu, makanya aku pikir akan lebih bagus aku kasih kamu itu, dan aku gatau apakah itu bagus atau tidak yaa hehehe tpi dari banyaknya aku cari itu yang mungkin aku rasa cocok aja di kamu? tidak tau tpi yaa maaf kalo salah🙏🏻 oiya semoga cukup juga yaa, aku bingung ukuranya😞 aku takut terlalu ngetat di kamu makanya aku lebihin gitu ukuranya tpi kalo ga pas bisa bilang ke aku yaa nanti aku gantii.',
 }
 
 // Placeholder teks Kado Fisik #2 (Gantungan Kucing) — silakan edit sesuai keinginanmu
 export const GIFT_2_TEXT = {
-  badge: 'Kado Spesial #2',
-  title: 'Gantungan Kucing Gemas',
+  badge: 'Kado #2',
+  title: 'Gantungan Gemas',
   caption: 'Biar ada teman lucu di tasmu',
   body: 'Nah ini karena aku ada 1 kamu juga harus ada 1, kamu kucing putih aku kucing hitam yaa hehe, sesuai warna kulit😘 semoga suka yaa',
 }
