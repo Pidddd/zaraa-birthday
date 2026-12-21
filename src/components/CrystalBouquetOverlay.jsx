@@ -744,19 +744,67 @@ export function CrystalBouquetOverlay({
       isStar: i % 3 === 0,
     }))
 
-    // Falling realistic shaded rose petals after bloom
-    const fallingPetals = Array.from({ length: 24 }, (_, i) => ({
+    // Falling & scattered petals system on the perspective floor plane (reset on replay)
+    const MAX_SCATTERED = 100
+    const FLOOR_CENTER_Y = 30
+    const FLOOR_RX = 162
+    const FLOOR_RY = 32
+
+    const PETAL_SWATCHES = [
+      { main: '#e8998d', hi: '#fce7e3', sh: '#a85a5c' }, // dusty rose
+      { main: '#f4b8b0', hi: '#fff2ef', sh: '#b8716d' }, // soft pink
+      { main: '#f7f4ee', hi: '#ffffff', sh: '#c9b79c' }, // warm cream
+      { main: '#d5b26b', hi: '#fbf0ce', sh: '#9a7838' }, // gold accent
+    ]
+
+    const pickFloorSpot = () => {
+      const angle = Math.random() * Math.PI * 2
+      const rad = 0.2 + Math.pow(Math.random(), 0.62) * 0.8
+      return {
+        tx: Math.cos(angle) * FLOOR_RX * rad,
+        ty: FLOOR_CENTER_Y + Math.sin(angle) * FLOOR_RY * rad,
+      }
+    }
+
+    const createFallingPetal = (fromBloom = false) => {
+      const swatch = PETAL_SWATCHES[Math.floor(Math.random() * PETAL_SWATCHES.length)]
+      const spot = pickFloorSpot()
+      const sx = fromBloom
+        ? (Math.random() - 0.5) * 185
+        : (Math.random() - 0.5) * 320
+      const sy = fromBloom
+        ? -235 + Math.random() * 115
+        : -340 - Math.random() * 110
+      return {
+        x: sx,
+        y: sy,
+        tx: spot.tx,
+        ty: spot.ty,
+        vy: 0.62 + Math.random() * 0.62,
+        swayAmp: 12 + Math.random() * 18,
+        swayFreq: 1.4 + Math.random() * 1.1,
+        phase: Math.random() * Math.PI * 2,
+        size: 5.5 + Math.random() * 4.5,
+        rot: Math.random() * Math.PI * 2,
+        vRot: (Math.random() - 0.5) * 0.045,
+        flipPhase: Math.random() * Math.PI * 2,
+        flipSpeed: 2.2 + Math.random() * 2.0,
+        swatch,
+      }
+    }
+
+    const fallingPetals = []
+    const scatteredPetals = []
+    let nextPetalSpawnAt = 1.65
+
+    // Subtle floating gold dust motes
+    const ambientMotes = Array.from({ length: 14 }, () => ({
       x: Math.random() * width,
-      y: -30 - Math.random() * height,
-      vy: 0.45 + Math.random() * 0.72,
-      vx: (Math.random() - 0.5) * 0.55,
-      size: 5 + Math.random() * 6.5,
-      rot: Math.random() * Math.PI * 2,
-      vRot: (Math.random() - 0.5) * 0.036,
+      y: Math.random() * height,
+      vy: 0.28 + Math.random() * 0.42,
+      vx: (Math.random() - 0.5) * 0.35,
+      size: 2.2 + Math.random() * 2.8,
       phase: Math.random() * Math.PI * 2,
-      color: i % 3 === 0 ? '#e9a59d' : i % 3 === 1 ? '#f3e9da' : '#d87b75',
-      shadow: i % 3 === 0 ? '#a85a5e' : i % 3 === 1 ? '#c7b08e' : '#8e3d42',
-      isDew: i % 4 === 0,
     }))
 
     const localBursts = []
@@ -777,17 +825,43 @@ export function CrystalBouquetOverlay({
       ctx.fill()
     }
 
-    const drawShadedFallingPetal = (size, color, shadow) => {
+    const drawShadedFallingPetal = (size, color, shadow, hi = '#fff4f0') => {
       ctx.beginPath()
       ctx.moveTo(0, -size)
-      ctx.bezierCurveTo(size * 0.95, -size * 0.42, size * 0.78, size * 0.75, 0, size * 0.95)
-      ctx.bezierCurveTo(-size * 0.78, size * 0.75, -size * 0.95, -size * 0.42, 0, -size)
+      ctx.bezierCurveTo(size * 0.96, -size * 0.44, size * 0.8, size * 0.72, 0, size * 0.95)
+      ctx.bezierCurveTo(-size * 0.8, size * 0.72, -size * 0.96, -size * 0.44, 0, -size)
       const g = ctx.createLinearGradient(0, -size, 0, size)
-      g.addColorStop(0, '#fff4f0')
+      g.addColorStop(0, hi)
       g.addColorStop(0.5, color)
       g.addColorStop(1, shadow)
       ctx.fillStyle = g
       ctx.fill()
+    }
+
+    const drawScatteredPetal = (p, elapsed) => {
+      const depthT = clamp((p.y - (FLOOR_CENTER_Y - FLOOR_RY)) / (2 * FLOOR_RY))
+      const perspScale = lerp(0.66, 1.24, depthT)
+      const fadeIn = clamp((elapsed - p.landedAt) / 0.25)
+      const alpha = fadeIn * p.opacity * lerp(0.76, 0.96, depthT)
+      if (alpha <= 0.01) return
+
+      ctx.save()
+      ctx.translate(p.x, p.y)
+      ctx.scale(perspScale, perspScale * 0.48)
+      ctx.rotate(p.rot)
+      ctx.globalAlpha = alpha
+
+      // Soft ground shadow directly beneath resting petal
+      ctx.save()
+      ctx.translate(0, 3.2)
+      ctx.fillStyle = 'rgba(6, 12, 28, 0.36)'
+      ctx.beginPath()
+      ctx.ellipse(0, 0, p.size * 0.92, p.size * 0.78, 0, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.restore()
+
+      drawShadedFallingPetal(p.size, p.swatch.main, p.swatch.sh, p.swatch.hi)
+      ctx.restore()
     }
 
     const drawFrame = (now) => {
@@ -806,79 +880,87 @@ export function CrystalBouquetOverlay({
       const breathe = elapsed > 3.2 ? 1 + Math.sin((elapsed - 3.2) * 1.45) * 0.015 : 1
       const idleSway = elapsed > 2.0 ? Math.sin(elapsed * 0.85) * 0.02 : 0
 
-      // 1) Celestial Night Backdrop
+      // 1) Seamless Deep Celestial Night Backdrop (no hard horizontal bands)
       const bgGrad = ctx.createRadialGradient(
         width * 0.5,
-        height * 0.42,
-        24,
+        height * 0.4,
+        18,
         width * 0.5,
         height * 0.48,
-        Math.max(width, height) * 0.85,
+        Math.max(width, height) * 0.88,
       )
-      bgGrad.addColorStop(0, lerpHex('#122d54', '#263c62', globalWarmT, 1))
-      bgGrad.addColorStop(0.54, '#0b1630')
-      bgGrad.addColorStop(1, '#060d1f')
+      bgGrad.addColorStop(0, lerpHex('#173663', '#233b64', globalWarmT, 1))
+      bgGrad.addColorStop(0.48, '#0b1630')
+      bgGrad.addColorStop(1, '#0b1630')
       ctx.fillStyle = bgGrad
       ctx.fillRect(0, 0, width, height)
 
-      // Soft Aurora Ribbons
+      // Smooth Radial Atmospheric Aurora Glows (melting seamlessly into #0b1630)
       ctx.save()
       ctx.globalCompositeOperation = 'screen'
-      for (let a = 0; a < 2; a++) {
-        const yBase = height * (0.24 + a * 0.14)
-        const drift = Math.sin(elapsed * (0.34 + a * 0.12) + a * 2.1) * 30
-        const auroraGrad = ctx.createLinearGradient(0, yBase - 40, width, yBase + 60)
-        auroraGrad.addColorStop(0, 'rgba(11, 22, 48, 0)')
-        auroraGrad.addColorStop(
-          0.35,
-          lerpHex('#7dd3fc', '#d5b26b', globalWarmT, 0.13 + Math.sin(elapsed * 0.9 + a) * 0.03),
-        )
-        auroraGrad.addColorStop(
-          0.65,
-          lerpHex('#bae6fd', '#f4a29e', globalWarmT, 0.11 + Math.cos(elapsed * 0.8 + a) * 0.03),
-        )
-        auroraGrad.addColorStop(1, 'rgba(11, 22, 48, 0)')
+      const driftX1 = Math.sin(elapsed * 0.32) * width * 0.08
+      const driftX2 = Math.cos(elapsed * 0.27) * width * 0.09
 
-        ctx.strokeStyle = auroraGrad
-        ctx.lineWidth = 78 - a * 18
-        ctx.lineCap = 'round'
-        ctx.beginPath()
-        ctx.moveTo(-40, yBase + drift)
-        ctx.bezierCurveTo(
-          width * 0.3,
-          yBase - 56 - drift,
-          width * 0.7,
-          yBase + 62 + drift * 0.6,
-          width + 40,
-          yBase - 22 - drift,
-        )
-        ctx.stroke()
-      }
+      const auraA = ctx.createRadialGradient(
+        width * 0.38 + driftX1,
+        height * 0.34,
+        10,
+        width * 0.38 + driftX1,
+        height * 0.34,
+        Math.max(width, height) * 0.48,
+      )
+      auraA.addColorStop(0, lerpHex('#7dd3fc', '#d5b26b', globalWarmT, 0.16))
+      auraA.addColorStop(0.5, lerpHex('#38bdf8', '#d5b26b', globalWarmT, 0.05))
+      auraA.addColorStop(1, 'rgba(11, 22, 48, 0)')
+      ctx.fillStyle = auraA
+      ctx.fillRect(0, 0, width, height)
+
+      const auraB = ctx.createRadialGradient(
+        width * 0.62 + driftX2,
+        height * 0.42,
+        10,
+        width * 0.62 + driftX2,
+        height * 0.42,
+        Math.max(width, height) * 0.44,
+      )
+      auraB.addColorStop(0, lerpHex('#bae6fd', '#e8998d', globalWarmT, 0.13))
+      auraB.addColorStop(0.55, lerpHex('#7dd3fc', '#e8998d', globalWarmT, 0.04))
+      auraB.addColorStop(1, 'rgba(11, 22, 48, 0)')
+      ctx.fillStyle = auraB
+      ctx.fillRect(0, 0, width, height)
       ctx.restore()
 
-      // Responsive center stage (clean space for top pill & 3 bottom buttons)
-      const topSafe = width >= 640 ? 128 : 112
-      const bottomSafe = 96
-      const availH = Math.max(300, height - topSafe - bottomSafe)
-      const scale = Math.min(width / 350, availH / 345, 1.24)
+      // Responsive center stage (generous top margin + safe room above bottom-right music control)
+      const topSafe = width >= 640 ? 124 : 108
+      const bottomSafe = width >= 640 ? 114 : 150
+      const availH = Math.max(280, height - topSafe - bottomSafe)
+      const scale = Math.min(width / 350, availH / 345, 1.2)
       const cx = width * 0.5
-      const floorY = topSafe + availH * 0.81
+      const floorY = topSafe + availH * 0.79
 
-      // Reflective floor aura
+      // Perspective floor reflection plane grounded seamlessly into #0b1630
       const floorGrad = ctx.createRadialGradient(
         cx,
-        floorY + 26,
-        10,
+        floorY + FLOOR_CENTER_Y * scale,
+        8,
         cx,
-        floorY + 28,
-        195 * scale,
+        floorY + FLOOR_CENTER_Y * scale,
+        205 * scale,
       )
-      floorGrad.addColorStop(0, lerpHex('#7dd3fc', '#d5b26b', globalWarmT, 0.3))
-      floorGrad.addColorStop(0.55, lerpHex('#38bdf8', '#f4a29e', globalWarmT, 0.09))
+      floorGrad.addColorStop(0, lerpHex('#7dd3fc', '#d5b26b', globalWarmT, 0.28))
+      floorGrad.addColorStop(0.5, lerpHex('#38bdf8', '#e8998d', globalWarmT, 0.09))
       floorGrad.addColorStop(1, 'rgba(11, 22, 48, 0)')
       ctx.fillStyle = floorGrad
       ctx.beginPath()
-      ctx.ellipse(cx, floorY + 28, 195 * scale, 28 * scale, 0, 0, Math.PI * 2)
+      ctx.ellipse(
+        cx,
+        floorY + FLOOR_CENTER_Y * scale,
+        205 * scale,
+        42 * scale,
+        0,
+        0,
+        Math.PI * 2,
+      )
       ctx.fill()
 
       // Sky snow crystals & twinkling stars
@@ -917,42 +999,61 @@ export function CrystalBouquetOverlay({
       ctx.translate(cx, floorY)
       ctx.scale(scale, scale)
 
-      // 2) Radial volumetric glow & soft light rays behind bouquet
-      const pulseAura = 0.94 + Math.sin(elapsed * 1.6) * 0.08
-      const rayGrad = ctx.createRadialGradient(0, -172, 16, 0, -172, 225 * pulseAura)
-      rayGrad.addColorStop(0, lerpHex('#7dd3fc', '#d5b26b', globalWarmT, 0.45))
-      rayGrad.addColorStop(0.46, lerpHex('#bae6fd', '#f4a29e', globalWarmT, 0.18))
+      // 2) Feathered Radial Volumetric Glow & Soft Light Rays behind bouquet
+      const pulseAura = 0.94 + Math.sin(elapsed * 1.55) * 0.07
+      const rayGrad = ctx.createRadialGradient(0, -172, 14, 0, -172, 235 * pulseAura)
+      rayGrad.addColorStop(0, lerpHex('#7dd3fc', '#d5b26b', globalWarmT, 0.38))
+      rayGrad.addColorStop(0.45, lerpHex('#bae6fd', '#e8998d', globalWarmT, 0.14))
       rayGrad.addColorStop(1, 'rgba(11, 22, 48, 0)')
       ctx.fillStyle = rayGrad
       ctx.beginPath()
-      ctx.arc(0, -172, 225 * pulseAura, 0, Math.PI * 2)
+      ctx.arc(0, -172, 235 * pulseAura, 0, Math.PI * 2)
       ctx.fill()
 
       ctx.save()
       ctx.translate(0, -172)
-      ctx.rotate(elapsed * 0.06)
+      ctx.rotate(elapsed * 0.05)
       ctx.globalCompositeOperation = 'screen'
-      for (let i = 0; i < 10; i++) {
-        const ang = (i / 10) * Math.PI * 2
-        const rayLen = (160 + (i % 2) * 46) * pulseAura
-        const rAlpha = (0.065 + Math.sin(elapsed * 1.4 + i * 1.3) * 0.025) * clamp(elapsed / 1.2)
+      for (let i = 0; i < 8; i++) {
+        const ang = (i / 8) * Math.PI * 2
+        const rayLen = (165 + (i % 2) * 38) * pulseAura
+        const rAlpha = (0.048 + Math.sin(elapsed * 1.3 + i * 1.2) * 0.018) * clamp(elapsed / 1.2)
         ctx.save()
         ctx.rotate(ang)
-        const beamGrad = ctx.createLinearGradient(0, 0, rayLen, 0)
-        beamGrad.addColorStop(0, lerpHex('#7dd3fc', '#d5b26b', globalWarmT, rAlpha * 2.1))
-        beamGrad.addColorStop(0.6, lerpHex('#bae6fd', '#f4a29e', globalWarmT, rAlpha))
-        beamGrad.addColorStop(1, 'rgba(213, 178, 107, 0)')
+        const beamGrad = ctx.createRadialGradient(0, 0, 8, rayLen * 0.35, 0, rayLen)
+        beamGrad.addColorStop(0, lerpHex('#7dd3fc', '#d5b26b', globalWarmT, rAlpha * 1.9))
+        beamGrad.addColorStop(0.55, lerpHex('#bae6fd', '#f4a29e', globalWarmT, rAlpha * 0.7))
+        beamGrad.addColorStop(1, 'rgba(11, 22, 48, 0)')
         ctx.fillStyle = beamGrad
         ctx.beginPath()
-        ctx.moveTo(0, -4)
-        ctx.lineTo(rayLen, -24)
-        ctx.lineTo(rayLen, 24)
-        ctx.lineTo(0, 4)
+        ctx.moveTo(0, -3)
+        ctx.lineTo(rayLen, -34)
+        ctx.lineTo(rayLen, 34)
+        ctx.lineTo(0, 3)
         ctx.closePath()
         ctx.fill()
         ctx.restore()
       }
       ctx.restore()
+
+      // Soft contact shadow ellipse anchoring the tapered bouquet base on the floor
+      ctx.save()
+      const baseShadowGrad = ctx.createRadialGradient(0, FLOOR_CENTER_Y, 4, 0, FLOOR_CENTER_Y, 72)
+      baseShadowGrad.addColorStop(0, 'rgba(6, 12, 28, 0.65)')
+      baseShadowGrad.addColorStop(0.6, 'rgba(6, 12, 28, 0.25)')
+      baseShadowGrad.addColorStop(1, 'rgba(6, 12, 28, 0)')
+      ctx.fillStyle = baseShadowGrad
+      ctx.beginPath()
+      ctx.ellipse(0, FLOOR_CENTER_Y, 72, 16, 0, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.restore()
+
+      // Back half of scattered floor petals (behind the bouquet base)
+      for (const sp of scatteredPetals) {
+        if (sp.y < FLOOR_CENTER_Y) {
+          drawScatteredPetal(sp, elapsed)
+        }
+      }
 
       // 3) Faceted ice crystals melting into shimmering dew drops
       for (const shard of ICE_CRYSTALS) {
@@ -1059,15 +1160,15 @@ export function CrystalBouquetOverlay({
         outerWrap.addColorStop(1, lerpHex('#2b6cb0', '#9e7c3e', wrapWarm, 0.92))
 
         ctx.beginPath()
-        ctx.moveTo(-26, 46)
-        ctx.lineTo(-12, -26)
+        ctx.moveTo(-20, 22)
+        ctx.lineTo(-14, -34)
         ctx.lineTo(-128, -208)
         ctx.bezierCurveTo(-96, -248, -56, -242, -22, -222)
         ctx.quadraticCurveTo(0, -246, 22, -222)
         ctx.bezierCurveTo(56, -242, 96, -248, 128, -208)
-        ctx.lineTo(12, -26)
-        ctx.lineTo(26, 46)
-        ctx.quadraticCurveTo(0, 52, -26, 46)
+        ctx.lineTo(14, -34)
+        ctx.lineTo(20, 22)
+        ctx.quadraticCurveTo(0, 29, -20, 22)
         ctx.closePath()
         ctx.fillStyle = outerWrap
         ctx.fill()
@@ -1079,24 +1180,24 @@ export function CrystalBouquetOverlay({
         ctx.strokeStyle = lerpHex('#0c294f', '#755726', wrapWarm, 0.25)
         ctx.lineWidth = 1.5
         ctx.beginPath()
-        ctx.moveTo(-4, -24)
+        ctx.moveTo(-4, -28)
         ctx.lineTo(-82, -222)
-        ctx.moveTo(0, -24)
+        ctx.moveTo(0, -28)
         ctx.lineTo(-24, -226)
-        ctx.moveTo(4, -24)
+        ctx.moveTo(4, -28)
         ctx.lineTo(84, -222)
-        ctx.moveTo(0, -24)
+        ctx.moveTo(0, -28)
         ctx.lineTo(24, -226)
         ctx.stroke()
 
         // Translucent sheer inner tissue paper layer peeking behind flowers
         ctx.beginPath()
-        ctx.moveTo(-10, -20)
+        ctx.moveTo(-10, -24)
         ctx.lineTo(-108, -176)
         ctx.bezierCurveTo(-78, -208, -42, -206, -12, -186)
         ctx.quadraticCurveTo(0, -204, 12, -186)
         ctx.bezierCurveTo(42, -206, 78, -208, 108, -176)
-        ctx.lineTo(10, -20)
+        ctx.lineTo(10, -24)
         ctx.closePath()
         ctx.fillStyle = lerpHex('#e0f2fe', '#f7f4ee', wrapWarm, 0.56)
         ctx.fill()
@@ -1107,24 +1208,29 @@ export function CrystalBouquetOverlay({
         ctx.restore()
       }
 
-      // ---- Natural Crossing Botanical Stems visible below the ribbon ----
+      // ---- Neat Trimmed Botanical Stems tucked cleanly inside tapered wrap ----
       if (wrapGrow > 0.25) {
-        const stemWarm = localWarmAt(20)
+        const stemWarm = localWarmAt(18)
         const stems = [
-          [-6, -34, -14, 48],
-          [0, -34, -4, 52],
-          [6, -34, 6, 50],
-          [10, -34, 16, 46],
-          [-10, -34, 12, 49],
+          [-7, -26, -11, 22],
+          [-2, -26, -4, 25],
+          [3, -26, 2, 26],
+          [7, -26, 10, 23],
         ]
         for (const [sx0, sy0, sx1, sy1] of stems) {
           ctx.strokeStyle = lerpHex('#2b6ea8', '#2a4f3d', stemWarm, 0.94)
-          ctx.lineWidth = 3.2
-          ctx.lineCap = 'round'
+          ctx.lineWidth = 3.0
+          ctx.lineCap = 'butt'
           ctx.beginPath()
           ctx.moveTo(sx0, sy0)
           ctx.lineTo(sx1, sy1)
           ctx.stroke()
+
+          // Subtle diagonal florist stem cut tip
+          ctx.fillStyle = lerpHex('#bae6fd', '#4e7c5d', stemWarm, 0.9)
+          ctx.beginPath()
+          ctx.ellipse(sx1, sy1, 1.8, 0.9, 0.35, 0, Math.PI * 2)
+          ctx.fill()
         }
       }
 
@@ -1285,18 +1391,20 @@ export function CrystalBouquetOverlay({
         ctx.save()
         ctx.scale(wrapGrow, wrapGrow)
 
-        // Left front overlapping Korean wrap sheet
-        const lwGrad = ctx.createLinearGradient(-96, -138, 10, 42)
+        // Left front overlapping tapered pleated Korean wrap sheet
+        const lwGrad = ctx.createLinearGradient(-96, -138, 10, 28)
         lwGrad.addColorStop(0, lerpHex('#e0f2fe', '#f7f4ee', wrapWarm, 0.97))
         lwGrad.addColorStop(0.55, lerpHex('#93c5fd', '#efe2cd', wrapWarm, 0.97))
-        lwGrad.addColorStop(1, lerpHex('#3886c9', '#cbb082', wrapWarm, 0.96))
+        lwGrad.addColorStop(1, lerpHex('#3886c9', '#c9ad7e', wrapWarm, 0.96))
 
         ctx.beginPath()
-        ctx.moveTo(-22, 42)
-        ctx.lineTo(-14, -46)
-        ctx.lineTo(-96, -134)
+        ctx.moveTo(-20, 26)
+        ctx.lineTo(-14, -44)
+        ctx.lineTo(-94, -134)
         ctx.bezierCurveTo(-58, -118, -22, -104, 10, -88)
-        ctx.lineTo(4, -38)
+        ctx.lineTo(4, -36)
+        ctx.lineTo(0, 28)
+        ctx.quadraticCurveTo(-11, 29, -20, 26)
         ctx.closePath()
         ctx.fillStyle = lwGrad
         ctx.fill()
@@ -1304,18 +1412,20 @@ export function CrystalBouquetOverlay({
         ctx.lineWidth = 1.2
         ctx.stroke()
 
-        // Right front overlapping Korean wrap sheet
-        const rwGrad = ctx.createLinearGradient(96, -138, -10, 42)
+        // Right front overlapping tapered pleated Korean wrap sheet
+        const rwGrad = ctx.createLinearGradient(96, -138, -10, 28)
         rwGrad.addColorStop(0, lerpHex('#bae6fd', '#f3e9da', wrapWarm, 0.97))
         rwGrad.addColorStop(0.55, lerpHex('#7dd3fc', '#e2cca8', wrapWarm, 0.97))
-        rwGrad.addColorStop(1, lerpHex('#2b6cb0', '#be9d63', wrapWarm, 0.96))
+        rwGrad.addColorStop(1, lerpHex('#2b6cb0', '#bc9a60', wrapWarm, 0.96))
 
         ctx.beginPath()
-        ctx.moveTo(22, 42)
-        ctx.lineTo(14, -46)
-        ctx.lineTo(96, -134)
+        ctx.moveTo(20, 26)
+        ctx.lineTo(14, -44)
+        ctx.lineTo(94, -134)
         ctx.bezierCurveTo(58, -118, 22, -104, -10, -88)
-        ctx.lineTo(-4, -38)
+        ctx.lineTo(-4, -36)
+        ctx.lineTo(0, 28)
+        ctx.quadraticCurveTo(11, 29, 20, 26)
         ctx.closePath()
         ctx.fillStyle = rwGrad
         ctx.fill()
@@ -1323,16 +1433,20 @@ export function CrystalBouquetOverlay({
         ctx.lineWidth = 1.2
         ctx.stroke()
 
-        // Sharp soft paper fold crease shadows
+        // Symmetrical soft paper fold creases tapering neatly to the base
         ctx.strokeStyle = lerpHex('#0c294f', '#7a5d26', wrapWarm, 0.24)
-        ctx.lineWidth = 1.2
+        ctx.lineWidth = 1.15
         ctx.beginPath()
-        ctx.moveTo(-12, -46)
+        ctx.moveTo(-12, -44)
         ctx.lineTo(-60, -118)
-        ctx.moveTo(12, -46)
+        ctx.moveTo(12, -44)
         ctx.lineTo(60, -118)
-        ctx.moveTo(0, -44)
-        ctx.lineTo(-6, -88)
+        ctx.moveTo(-10, -34)
+        ctx.lineTo(-14, 24)
+        ctx.moveTo(10, -34)
+        ctx.lineTo(14, 24)
+        ctx.moveTo(0, -40)
+        ctx.lineTo(0, 26)
         ctx.stroke()
 
         // Translucent sheer tissue rim peeking across top waist
@@ -1371,17 +1485,17 @@ export function CrystalBouquetOverlay({
           ctx.lineWidth = 1.0
           ctx.stroke()
 
-          // Fluttering curved ribbon tails with swallowtail notches
+          // Fluttering curved ribbon tails gracefully tucked beside tapered wrap
           for (const side of [-1, 1]) {
             ctx.save()
-            const tipX = side * 22 - side * flutter * 1.25
-            const tipY = 74
+            const tipX = side * 20 - side * flutter * 0.85
+            const tipY = 48
             ctx.beginPath()
             ctx.moveTo(side * 2, 4)
-            ctx.bezierCurveTo(side * 16, 26, side * 34 - side * flutter, 48, tipX + side * 7, tipY)
-            ctx.lineTo(tipX, tipY - 8)
-            ctx.lineTo(tipX - side * 7, tipY + 1)
-            ctx.bezierCurveTo(side * 22 - side * flutter, 48, side * 6, 26, side * -4, 4)
+            ctx.bezierCurveTo(side * 15, 18, side * 28 - side * flutter * 0.7, 32, tipX + side * 6, tipY)
+            ctx.lineTo(tipX, tipY - 7)
+            ctx.lineTo(tipX - side * 6, tipY + 1)
+            ctx.bezierCurveTo(side * 18 - side * flutter * 0.7, 32, side * 6, 18, side * -4, 4)
             ctx.closePath()
             const tGrad = ctx.createLinearGradient(0, 4, tipX, tipY)
             tGrad.addColorStop(0, sDark)
@@ -1468,31 +1582,88 @@ export function CrystalBouquetOverlay({
       }
 
       ctx.restore() // end idle sway
+
+      // Front half of scattered floor petals (in front of the bouquet base)
+      for (const sp of scatteredPetals) {
+        if (sp.y >= FLOOR_CENTER_Y) {
+          drawScatteredPetal(sp, elapsed)
+        }
+      }
+
+      // 6) Fluttering Falling Petals spawning from bouquet & upper sky, landing on floor ellipse
+      if (elapsed >= nextPetalSpawnAt) {
+        const spawnCount = elapsed > 2.4 && elapsed < 5.0 ? 2 : 1
+        for (let k = 0; k < spawnCount; k++) {
+          if (fallingPetals.length < 34) {
+            fallingPetals.push(createFallingPetal(Math.random() < 0.65))
+          }
+        }
+        nextPetalSpawnAt = elapsed + (elapsed < 5.0 ? 0.16 : 0.28)
+      }
+
+      // Gently fade oldest resting petals when exceeding cap (90-110 range -> 100)
+      const excessCount = scatteredPetals.length - MAX_SCATTERED
+      for (let i = 0; i < scatteredPetals.length; i++) {
+        if (i < excessCount) {
+          scatteredPetals[i].opacity = Math.max(0, scatteredPetals[i].opacity - 0.018)
+        }
+      }
+      while (scatteredPetals.length > 0 && scatteredPetals[0].opacity <= 0.01) {
+        scatteredPetals.shift()
+      }
+
+      for (let i = fallingPetals.length - 1; i >= 0; i--) {
+        const fp = fallingPetals[i]
+        fp.y += fp.vy
+        const prog = clamp((fp.y + 180) / (fp.ty + 180))
+        const sway = Math.sin(elapsed * fp.swayFreq + fp.phase) * fp.swayAmp * (1 - prog * 0.45)
+        fp.x = lerp(fp.x, fp.tx, 0.012)
+        const renderX = fp.x + sway
+        fp.rot += fp.vRot
+        const flipScaleX = 0.42 + 0.58 * Math.abs(Math.cos(elapsed * fp.flipSpeed + fp.flipPhase))
+
+        if (fp.y >= fp.ty) {
+          scatteredPetals.push({
+            x: clamp(renderX, -FLOOR_RX, FLOOR_RX),
+            y: fp.ty,
+            size: fp.size,
+            rot: fp.rot,
+            swatch: fp.swatch,
+            landedAt: elapsed,
+            opacity: 1,
+          })
+          fallingPetals.splice(i, 1)
+          continue
+        }
+
+        ctx.save()
+        ctx.translate(renderX, fp.y)
+        ctx.rotate(fp.rot)
+        ctx.scale(flipScaleX, 1)
+        ctx.globalAlpha = 0.88
+        drawShadedFallingPetal(fp.size, fp.swatch.main, fp.swatch.sh, fp.swatch.hi)
+        ctx.restore()
+      }
+
       ctx.restore() // end bouquet local space
 
-      // 6) Slowly Falling Shaded Rose Petals & Glowing Dew Motes after bloom
-      if (elapsed > 2.65) {
-        const fade = clamp((elapsed - 2.65) / 1.2)
-        for (const pt of fallingPetals) {
-          pt.y += pt.vy
-          pt.x += pt.vx + Math.sin(elapsed * 1.15 + pt.phase) * 0.6
-          pt.rot += pt.vRot
-          if (pt.y > height + 20) {
-            pt.y = -20
-            pt.x = Math.random() * width
+      // Subtle floating gold dust motes in screen space
+      if (elapsed > 2.5) {
+        const moteFade = clamp((elapsed - 2.5) / 1.2)
+        for (const mt of ambientMotes) {
+          mt.y += mt.vy
+          mt.x += mt.vx + Math.sin(elapsed * 1.1 + mt.phase) * 0.35
+          if (mt.y > height + 12) {
+            mt.y = -12
+            mt.x = Math.random() * width
           }
-          if (pt.x < -20) pt.x = width + 20
-          if (pt.x > width + 20) pt.x = -20
+          if (mt.x < -12) mt.x = width + 12
+          if (mt.x > width + 12) mt.x = -12
 
+          const pulse = 0.5 + 0.5 * Math.sin(elapsed * 2.5 + mt.phase)
           ctx.save()
-          ctx.translate(pt.x, pt.y)
-          ctx.rotate(pt.rot)
-          ctx.globalAlpha = fade * (pt.isDew ? 0.85 : 0.78)
-          if (pt.isDew) {
-            drawFourPointGlint(0, 0, pt.size * 0.9, '#d5b26b')
-          } else {
-            drawShadedFallingPetal(pt.size, pt.color, pt.shadow)
-          }
+          ctx.globalAlpha = moteFade * 0.72 * pulse
+          drawFourPointGlint(mt.x, mt.y, mt.size * 1.35, '#d5b26b')
           ctx.restore()
         }
       }
@@ -1562,8 +1733,8 @@ export function CrystalBouquetOverlay({
         </span>
       </div>
 
-      {/* Bottom 3 neat buttons */}
-      <div className="relative z-10 mx-auto w-full max-w-md px-4 pb-7 pt-3">
+      {/* Bottom 3 neat buttons (safe clearance above floating music control on mobile) */}
+      <div className="relative z-10 mx-auto w-full max-w-md px-4 pb-20 pt-3 sm:pb-8">
         <div className="flex items-center gap-2">
           <motion.button
             type="button"
