@@ -25,9 +25,10 @@ import {
   playCameraShutter,
 } from '../../lib/soundEffects'
 import { triggerDoodleCelebration } from '../../lib/doodleCelebrationBus'
-import { PuffyStarIcon, WashiTape, DoodleSparkle } from '../doodles/SoftDoodles'
+import { WashiTape, DoodleSparkle } from '../doodles/SoftDoodles'
 import { MediaCardFrame } from '../common/MediaCardFrame'
 import { StickerEffectsOverlay } from './StickerEffectsOverlay'
+import { CrystalBouquetOverlay } from '../CrystalBouquetOverlay'
 import { useLockBodyScroll } from '../../hooks/useLockBodyScroll'
 
 function StickerDoodleIcon({ id }) {
@@ -192,13 +193,24 @@ export function FinalDashboardStage({
   onOpenCapsule,
   onReplay,
 }) {
-  const [showCurtain, setShowCurtain] = useState(true)
-  useLockBodyScroll(showCurtain)
+  const [showBouquet, setShowBouquet] = useState(true)
   const [poppedSticker, setPoppedSticker] = useState(null)
   const [activeStickerFx, setActiveStickerFx] = useState(null)
   const [showConceptModal, setShowConceptModal] = useState(false)
   const fxTimerRef = useRef(null)
   const boardRef = useRef(null)
+
+  const handleOpenBouquet = () => {
+    setShowBouquet(true)
+    playSparkleChime()
+    onRegisterModalOpen?.(() => setShowBouquet(false))
+  }
+
+  const handleCloseBouquet = () => {
+    setShowBouquet(false)
+    onNotifyModalClosed?.()
+    triggerDoodleCelebration({ preset: 'gift', x: 0.5, y: 0.42 })
+  }
 
   const handleOpenConcept = () => {
     setShowConceptModal(true)
@@ -212,13 +224,11 @@ export function FinalDashboardStage({
   }
 
   useEffect(() => {
-    triggerDoodleCelebration({ preset: 'gift', x: 0.5, y: 0.42 })
-    const timer = window.setTimeout(() => setShowCurtain(false), 1750)
+    onRegisterModalOpen?.(() => setShowBouquet(false))
     return () => {
-      window.clearTimeout(timer)
       if (fxTimerRef.current) window.clearTimeout(fxTimerRef.current)
     }
-  }, [])
+  }, [onRegisterModalOpen])
 
   const handleStickerClick = (sticker) => {
     setPoppedSticker(sticker.id)
@@ -299,27 +309,12 @@ export function FinalDashboardStage({
         {showConceptModal && <BehindTheScenesModal onClose={handleCloseConcept} />}
       </AnimatePresence>
       <AnimatePresence>
-        {showCurtain && (
-          <motion.div
-            key="curtain"
-            initial={{ opacity: 1 }}
-            exit={{ opacity: 0, scale: 1.04 }}
-            transition={{ duration: 0.6 }}
-            className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#0b1630] px-8 text-center"
-          >
-            <motion.div
-              animate={{ rotate: [0, 12, -12, 0], scale: [0.9, 1.12, 1] }}
-              transition={{ duration: 1.4, ease: 'easeInOut' }}
-            >
-              <PuffyStarIcon className="h-20 w-20" />
-            </motion.div>
-            <p className="font-doodle mt-4 text-3xl text-[#d5b26b]">
-              Menyimpan semua doa & kenangan…
-            </p>
-            <p className="mt-2 max-w-[260px] text-xs text-[#f3e9da]/70">
-              {SITE_META.closingQuote}
-            </p>
-          </motion.div>
+        {showBouquet && (
+          <CrystalBouquetOverlay
+            key="crystal-bouquet"
+            onClose={handleCloseBouquet}
+            primaryLabel="Lanjut ke Dashboard →"
+          />
         )}
       </AnimatePresence>
 
@@ -393,7 +388,7 @@ export function FinalDashboardStage({
             ))}
           </div>
 
-          {/* Action Buttons: Rayakan Lagi & Kenapa Temanya Begini */}
+          {/* Action Buttons: Rayakan Lagi, Buket Bunga, & Kenapa Temanya Begini */}
           <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
             <motion.button
               type="button"
@@ -405,6 +400,17 @@ export function FinalDashboardStage({
             >
               <Sparkles className="h-3.5 w-3.5" />
               Rayakan Lagi
+            </motion.button>
+
+            <motion.button
+              type="button"
+              onClick={handleOpenBouquet}
+              whileTap={{ scale: 0.95 }}
+              whileHover={{ scale: 1.02 }}
+              transition={SPRING_CONFIG}
+              className="inline-flex items-center justify-center gap-1.5 rounded-2xl border border-[#d5b26b]/60 bg-[#1a3156]/90 px-4 py-2.5 text-xs font-semibold text-[#d5b26b]"
+            >
+              Buket Bunga 💐
             </motion.button>
 
             <motion.button

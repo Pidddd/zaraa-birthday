@@ -118,7 +118,7 @@ export const GIFT_1_TEXT = {
   badge: 'Kado Spesial #1',
   title: 'Baju Spesial Buat Raa',
   caption: 'Semoga nyaman dipakai yaa!',
-  body: '[EDIT TEKS KADO #1 DI src/config/siteConfig.js -> GIFT_1_TEXT] Aku pilihin baju ini khusus buat ulang tahun ke-20 kamu. Semoga pas, nyaman, dan bikin kamu makin cantik tiap kali dipakai!',
+  body: 'baju? blouse? ya aku kurang tau pastinya apa tpi kayak karna aku ga pernah kasih kamu semacam baju gitu, makanya aku pikir akan lebih bagus aku kasih kamu itu, dan aku gatau apakah itu bagus atau tidak yaa hehehe tpi dari banyaknya aku cari itu yang mungkin aku rasa cocok aja di kamu? tidak tau tpi yaa maaf kalo salah🙏🏻 oiya semoga cukup juga yaa, aku bingung ukuranya😞 aku takut terlalu ngetat di kamu makanya aku lebihin gitu ukuranya tpi kalo ga pas bisa bilang ke aku yaa nanti aku gantii.',
 }
 
 // Placeholder teks Kado Fisik #2 (Gantungan Kucing) — silakan edit sesuai keinginanmu
@@ -126,7 +126,7 @@ export const GIFT_2_TEXT = {
   badge: 'Kado Spesial #2',
   title: 'Gantungan Kucing Gemas',
   caption: 'Biar ada teman lucu di tasmu',
-  body: '[EDIT TEKS KADO #2 DI src/config/siteConfig.js -> GIFT_2_TEXT] Nah satu lagi nih, gantungan kucing lucu biar tiap kali kamu lihat tas atau kunci, kamu langsung inget sama aku hehe.',
+  body: 'Nah ini karena aku ada 1 kamu juga harus ada 1, kamu kucing putih aku kucing hitam yaa hehe, sesuai warna kulit😘 semoga suka yaa',
 }
 
 export const TREAT_OPTIONS = [

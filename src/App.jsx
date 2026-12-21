@@ -1,7 +1,13 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { AnimatePresence } from 'framer-motion'
 import { FlaskConical, LogOut } from 'lucide-react'
-import { BGM_PLAYLIST, GIFT_1_TEXT, GIFT_2_TEXT } from './config/siteConfig'
+import { GIFT_1_TEXT, GIFT_2_TEXT } from './config/siteConfig'
+
+const BGM_TRACKS = [
+  { src: '/music/bgm.mp3', title: 'P.S. I LOVE YOU' },
+  { src: '/music/bgm2.mp3', title: "I'd Like to Watch You Sleeping" },
+  { src: '/music/bgm3.mp3', title: 'Bidadari - Andre Hehanussa' },
+]
 import {
   subscribeAllComments,
   subscribeWishes,
@@ -154,7 +160,7 @@ export default function App() {
   }
 
   const findNextAvailableTrack = useCallback((currentIdx) => {
-    const total = BGM_PLAYLIST.length
+    const total = BGM_TRACKS.length
     for (let offset = 1; offset <= total; offset++) {
       const candidate = (currentIdx + offset) % total
       if (!failedTracksRef.current.has(candidate)) {
@@ -225,6 +231,27 @@ export default function App() {
       audioRef.current.volume = 0.45
     }
   }, [])
+
+  const handleSelectTrack = useCallback(
+    (index) => {
+      const audio = audioRef.current
+      failedTracksRef.current.delete(index)
+      shouldPlayRef.current = true
+      setIsMuted(false)
+
+      if (index === trackIndex && audio) {
+        audio.currentTime = 0
+        audio.muted = false
+        audio.volume = isDuckedRef.current ? 0.08 : 0.45
+        audio.play().catch(() => {})
+        setIsPlaying(true)
+        return
+      }
+
+      setTrackIndex(index)
+    },
+    [trackIndex],
+  )
 
   const toggleMute = useCallback(async () => {
     const audio = audioRef.current
@@ -351,7 +378,7 @@ export default function App() {
       {/* Global persistent 3-song looping playlist */}
       <audio
         ref={audioRef}
-        src={BGM_PLAYLIST[trackIndex]}
+        src={BGM_TRACKS[trackIndex]?.src}
         preload="auto"
         onPlay={() => setIsPlaying(true)}
         onPause={() => setIsPlaying(false)}
@@ -504,11 +531,14 @@ export default function App() {
         </div>
       )}
 
-      {/* Floating mute/unmute toggle */}
+      {/* Floating mute/unmute & track selector dropdown */}
       <AudioButton
+        tracks={BGM_TRACKS}
+        currentTrackIndex={trackIndex}
         isPlaying={isPlaying}
         isMuted={isMuted}
         onToggle={toggleMute}
+        onSelectTrack={handleSelectTrack}
       />
     </div>
   )
