@@ -138,6 +138,6 @@ export const TREAT_OPTIONS = [
 export const BEHIND_THE_SCENES_POINTS = [
   'warna navy, kalo tidak salah kamu suka warna navy',
   'kalo kamu sadar ini banyak bintang karena aku ingat kamu menyebutku bintang dulu',
-  'lagu? hmm karna bagus dan oke buat kamu mungkin😁',
+  'lagu? hmm mungkin karna buat kamu? dan ada 1 lagu pemberian dari kamu buat aku juga kalo tidak salah🤗',
   'oiya fitur kamera (semoga kamu bisa) itu ada disko karena kamu suka diskotik🤭',
 ]

@@ -516,14 +516,14 @@ export default function App() {
 
       {/* Subtle Testing Mode Floating Badge (only when unlocked via 1313) */}
       {isTestMode && isZaraaJourney && (
-        <div className="fixed bottom-3 left-3 z-50 flex items-center gap-2 rounded-full border border-[#d5b26b]/50 bg-[#0b1630]/90 px-3 py-1.5 text-[11px] font-semibold text-[#d5b26b] shadow-lg backdrop-blur-md">
+        <div className="fixed bottom-4 left-3 z-40 flex max-w-[calc(100vw-8.5rem)] items-center gap-1.5 rounded-full border border-[#d5b26b]/50 bg-[#0b1630]/90 px-2.5 py-1.5 text-[10px] sm:text-[11px] font-semibold text-[#d5b26b] shadow-lg backdrop-blur-md">
           <FlaskConical className="h-3.5 w-3.5 shrink-0" />
-          <span>Mode Testing (Tidak Tersimpan)</span>
+          <span className="truncate">Mode Testing (Tidak Tersimpan)</span>
           <button
             type="button"
             onClick={handleLock}
             aria-label="Keluar dari Mode Testing"
-            className="ml-1 inline-flex items-center gap-1 rounded-full border border-[#d5b26b]/40 bg-[#1a3156] px-2 py-0.5 text-[10px] text-[#f3e9da] hover:text-[#d5b26b]"
+            className="ml-0.5 inline-flex shrink-0 items-center gap-1 rounded-full border border-[#d5b26b]/40 bg-[#1a3156] px-2 py-0.5 text-[10px] text-[#f3e9da] hover:text-[#d5b26b]"
           >
             <LogOut className="h-2.5 w-2.5" />
             Ganti

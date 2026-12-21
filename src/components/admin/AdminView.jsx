@@ -72,7 +72,7 @@ export function AdminView({ comments = [], wishes = [], quizAnswers = [], onLock
       className="relative z-10 min-h-screen px-4 pb-16 pt-5"
     >
       {/* Header */}
-      <header className="mb-5 flex items-center justify-between gap-3 pr-12">
+      <header className="mb-5 flex items-center justify-between gap-3">
         <div>
           <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#d5b26b]">
             <span className="h-2 w-2 animate-pulse rounded-full bg-[#d5b26b]" />
