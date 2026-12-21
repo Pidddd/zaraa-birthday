@@ -642,8 +642,9 @@ function BouquetMessageModal({ onClose }) {
 
 export function CrystalBouquetOverlay({
   onClose,
-  onRegisterModalOpen,
-  onNotifyModalClosed,
+  showMessage = false,
+  onOpenMessage,
+  onCloseMessage,
   primaryLabel = 'Lanjut ke Dashboard →',
 }) {
   useLockBodyScroll(true)
@@ -653,7 +654,6 @@ export function CrystalBouquetOverlay({
   const touchParticlesRef = useRef([])
   const lastTouchEmitRef = useRef(0)
   const [replayCount, setReplayCount] = useState(0)
-  const [showMessage, setShowMessage] = useState(false)
 
   const handleReplay = () => {
     playSparkleChime()
@@ -663,13 +663,11 @@ export function CrystalBouquetOverlay({
 
   const handleOpenMessage = () => {
     playSparkleChime()
-    setShowMessage(true)
-    onRegisterModalOpen?.(() => setShowMessage(false))
+    onOpenMessage?.()
   }
 
   const handleCloseMessage = () => {
-    setShowMessage(false)
-    onNotifyModalClosed?.()
+    onCloseMessage?.()
   }
 
   const spawnTouchBurst = useCallback((clientX, clientY, count = 6) => {

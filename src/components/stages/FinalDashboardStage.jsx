@@ -188,59 +188,47 @@ export function FinalDashboardStage({
   wishes = [],
   quizAnswers = [],
   isTestMode = false,
-  onRegisterModalOpen,
-  onNotifyModalClosed,
+  modals = [],
+  onOpenModal,
+  onCloseModal,
   onOpenCapsule,
   onReplay,
 }) {
-  const [showBouquet, setShowBouquet] = useState(true)
   const [poppedSticker, setPoppedSticker] = useState(null)
-  const [activeStickerFx, setActiveStickerFx] = useState(null)
-  const [showConceptModal, setShowConceptModal] = useState(false)
+  const [transientFx, setTransientFx] = useState(null)
   const fxTimerRef = useRef(null)
   const boardRef = useRef(null)
-  const bouquetRegisteredRef = useRef(false)
+
+  const showBouquet = modals.includes('bouquet')
+  const showBouquetNote = modals.includes('bouquetNote')
+  const showConceptModal = modals.includes('concept')
+  const showCakeModal = modals.includes('cake')
+  const activeStickerFx = showCakeModal ? 'cake' : transientFx
 
   const handleOpenBouquet = () => {
-    setShowBouquet(true)
-    bouquetRegisteredRef.current = true
     playSparkleChime()
-    onRegisterModalOpen?.(() => {
-      bouquetRegisteredRef.current = false
-      setShowBouquet(false)
-    })
+    onOpenModal?.('bouquet')
   }
 
   const handleCloseBouquet = () => {
-    bouquetRegisteredRef.current = false
-    setShowBouquet(false)
-    onNotifyModalClosed?.()
+    onCloseModal?.('bouquet')
     triggerDoodleCelebration({ preset: 'gift', x: 0.5, y: 0.42 })
   }
 
   const handleOpenConcept = () => {
-    setShowConceptModal(true)
     playSparkleChime()
-    onRegisterModalOpen?.(() => setShowConceptModal(false))
+    onOpenModal?.('concept')
   }
 
   const handleCloseConcept = () => {
-    setShowConceptModal(false)
-    onNotifyModalClosed?.()
+    onCloseModal?.('concept')
   }
 
   useEffect(() => {
-    if (!bouquetRegisteredRef.current) {
-      bouquetRegisteredRef.current = true
-      onRegisterModalOpen?.(() => {
-        bouquetRegisteredRef.current = false
-        setShowBouquet(false)
-      })
-    }
     return () => {
       if (fxTimerRef.current) window.clearTimeout(fxTimerRef.current)
     }
-  }, [onRegisterModalOpen])
+  }, [])
 
   const handleStickerClick = (sticker) => {
     setPoppedSticker(sticker.id)
@@ -251,24 +239,24 @@ export function FinalDashboardStage({
       fxTimerRef.current = null
     }
 
-    setActiveStickerFx(sticker.id)
-
-    if (sticker.id === 'polaroid') {
-      playCameraShutter()
-      fxTimerRef.current = window.setTimeout(() => setActiveStickerFx(null), 1600)
+    if (sticker.id === 'cake') {
+      playSparkleChime()
+      onOpenModal?.('cake')
       return
     }
 
-    if (sticker.id === 'cake') {
-      playSparkleChime()
-      onRegisterModalOpen?.(() => setActiveStickerFx(null))
+    setTransientFx(sticker.id)
+
+    if (sticker.id === 'polaroid') {
+      playCameraShutter()
+      fxTimerRef.current = window.setTimeout(() => setTransientFx(null), 1600)
       return
     }
 
     playSparkleChime()
     const duration =
       sticker.id === 'balloon' ? 5400 : sticker.id === 'star' ? 3200 : 3200
-    fxTimerRef.current = window.setTimeout(() => setActiveStickerFx(null), duration)
+    fxTimerRef.current = window.setTimeout(() => setTransientFx(null), duration)
   }
 
   // Combine keepsake notes + festive cards + latest live wishes + latest live comments
@@ -313,8 +301,11 @@ export function FinalDashboardStage({
       <StickerEffectsOverlay
         activeSticker={activeStickerFx}
         onClose={() => {
-          setActiveStickerFx(null)
-          onNotifyModalClosed?.()
+          if (showCakeModal) {
+            onCloseModal?.('cake')
+          } else {
+            setTransientFx(null)
+          }
         }}
       />
       <AnimatePresence>
@@ -325,8 +316,9 @@ export function FinalDashboardStage({
           <CrystalBouquetOverlay
             key="crystal-bouquet"
             onClose={handleCloseBouquet}
-            onRegisterModalOpen={onRegisterModalOpen}
-            onNotifyModalClosed={onNotifyModalClosed}
+            showMessage={showBouquetNote}
+            onOpenMessage={() => onOpenModal?.('bouquetNote')}
+            onCloseMessage={() => onCloseModal?.('bouquetNote')}
             primaryLabel="Lanjut ke Dashboard →"
           />
         )}

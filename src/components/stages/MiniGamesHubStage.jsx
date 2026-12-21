@@ -74,21 +74,25 @@ const GAMES = [
 ]
 
 function MiniQuizAndWhatsApp({
-  onBackToHub,
+  step = 'quiz',
+  onStepChange,
+  onBack,
   onFinish,
   isTestMode = false,
   onAddTestQuizAnswers,
+  answers,
+  setAnswers,
+  savedToDb,
+  setSavedToDb,
+  selectedTreat,
+  setSelectedTreat,
+  customTreat,
+  setCustomTreat,
+  secretMessage,
+  setSecretMessage,
 }) {
-  const [step, setStep] = useState('quiz') // 'quiz' | 'whatsapp'
-  const [answers, setAnswers] = useState(() =>
-    Object.fromEntries(QUIZ_QUESTIONS.map((q) => [q.id, ''])),
-  )
   const [submitting, setSubmitting] = useState(false)
   const [quizError, setQuizError] = useState('')
-  const [savedToDb, setSavedToDb] = useState(false)
-  const [selectedTreat, setSelectedTreat] = useState(TREAT_OPTIONS[0])
-  const [customTreat, setCustomTreat] = useState('')
-  const [secretMessage, setSecretMessage] = useState('')
 
   const allAnswered = QUIZ_QUESTIONS.every((q) => (answers[q.id] || '').trim().length > 0)
 
@@ -111,7 +115,7 @@ function MiniQuizAndWhatsApp({
         await addQuizAnswers({ author: 'Raa', answers: payload })
         setSavedToDb(true)
       }
-      setStep('whatsapp')
+      onStepChange?.('whatsapp')
     } catch (err) {
       setQuizError(err?.message || 'Gagal menyimpan jawaban kuis, tapi kamu tetap bisa lanjut.')
     } finally {
@@ -251,7 +255,7 @@ function MiniQuizAndWhatsApp({
         <div className="flex gap-2.5">
           <button
             type="button"
-            onClick={() => setStep('quiz')}
+            onClick={() => onBack?.()}
             className="rounded-2xl border border-[#d5b26b]/30 bg-[#1a3156]/80 px-4 py-3 text-xs font-semibold text-[#f3e9da]"
           >
             Kembali
@@ -321,7 +325,7 @@ function MiniQuizAndWhatsApp({
             <p>{quizError}</p>
             <button
               type="button"
-              onClick={() => setStep('whatsapp')}
+              onClick={() => onStepChange?.('whatsapp')}
               className="underline font-semibold text-[#f3e9da]"
             >
               Lanjut ke Pesan WhatsApp
@@ -333,7 +337,7 @@ function MiniQuizAndWhatsApp({
       <div className="flex gap-2.5">
         <button
           type="button"
-          onClick={onBackToHub}
+          onClick={() => onBack?.()}
           className="rounded-2xl border border-[#d5b26b]/30 bg-[#1a3156]/80 px-4 py-3 text-xs font-semibold text-[#f3e9da]"
         >
           Mini-Game
@@ -351,15 +355,31 @@ function MiniQuizAndWhatsApp({
   )
 }
 
-export function MiniGamesHubStage({ onNext, isTestMode = false, onAddTestQuizAnswers }) {
-  const [view, setView] = useState('hub') // 'hub' | 'camera' | 'stars' | 'constellation' | 'memory' | 'heart' | 'quiz'
+export function MiniGamesHubStage({
+  subStep = 'hub',
+  onSubStepChange,
+  onBack,
+  onNext,
+  isTestMode = false,
+  onAddTestQuizAnswers,
+}) {
+  const view = subStep
   const [completedGames, setCompletedGames] = useState([])
   const [completionBanner, setCompletionBanner] = useState('')
+
+  // Persisted across Back/Forward between quiz <-> whatsapp
+  const [answers, setAnswers] = useState(() =>
+    Object.fromEntries(QUIZ_QUESTIONS.map((q) => [q.id, ''])),
+  )
+  const [savedToDb, setSavedToDb] = useState(false)
+  const [selectedTreat, setSelectedTreat] = useState(TREAT_OPTIONS[0])
+  const [customTreat, setCustomTreat] = useState('')
+  const [secretMessage, setSecretMessage] = useState('')
 
   const handleGameComplete = (gameId, message) => {
     setCompletedGames((prev) => (prev.includes(gameId) ? prev : [...prev, gameId]))
     setCompletionBanner(message)
-    setView('done-prompt')
+    onSubStepChange?.('done-prompt', { replace: true })
   }
 
   return (
@@ -373,7 +393,7 @@ export function MiniGamesHubStage({ onNext, isTestMode = false, onAddTestQuizAns
       <div className="mb-4 text-center">
         <span className="inline-flex items-center gap-1.5 rounded-full border border-[#d5b26b]/35 bg-[#1a3156]/80 px-3.5 py-1 text-xs font-medium text-[#d5b26b]">
           <Gamepad2 className="h-3.5 w-3.5" />
-          Tahap 7–8 · {view === 'quiz' ? 'Mini Quiz & Pesan' : '5 Mini-Game Langit'}
+          Tahap 7–8 · {view === 'quiz' || view === 'whatsapp' ? 'Mini Quiz & Pesan' : '5 Mini-Game Langit'}
         </span>
         {view === 'hub' && (
           <>
@@ -405,7 +425,7 @@ export function MiniGamesHubStage({ onNext, isTestMode = false, onAddTestQuizAns
                   <motion.button
                     key={game.id}
                     type="button"
-                    onClick={() => setView(game.id)}
+                    onClick={() => onSubStepChange?.(game.id)}
                     animate={{ y: [0, -6, 0] }}
                     transition={{
                       duration: 3 + game.delay,
@@ -438,7 +458,7 @@ export function MiniGamesHubStage({ onNext, isTestMode = false, onAddTestQuizAns
               type="button"
               whileTap={{ scale: 0.96 }}
               transition={SPRING_CONFIG}
-              onClick={() => setView('quiz')}
+              onClick={() => onSubStepChange?.('quiz')}
               className="soft-gold-button inline-flex w-full items-center justify-center gap-2 rounded-2xl px-5 py-3.5 text-sm font-bold"
             >
               Lanjut ke Mini Quiz
@@ -473,14 +493,14 @@ export function MiniGamesHubStage({ onNext, isTestMode = false, onAddTestQuizAns
             <div className="mt-6 flex flex-col gap-2.5">
               <button
                 type="button"
-                onClick={() => setView('hub')}
+                onClick={() => onBack?.()}
                 className="w-full rounded-2xl border border-[#1a3156]/25 bg-[#f7f4ee] px-5 py-3 text-sm font-semibold text-[#0b1630]"
               >
                 Main Game Lain
               </button>
               <button
                 type="button"
-                onClick={() => setView('quiz')}
+                onClick={() => onSubStepChange?.('quiz')}
                 className="inline-flex w-full items-center justify-center gap-2 rounded-2xl border border-[#d5b26b]/55 bg-[#0b1630] px-5 py-3 text-sm font-bold text-[#d5b26b]"
               >
                 Lanjut ke Mini Quiz
@@ -493,7 +513,7 @@ export function MiniGamesHubStage({ onNext, isTestMode = false, onAddTestQuizAns
         {view === 'camera' && (
           <motion.div key="camera" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
             <HandGestureGame
-              onBack={() => setView('hub')}
+              onBack={() => onBack?.()}
               onComplete={(msg) => handleGameComplete('camera', msg)}
             />
           </motion.div>
@@ -502,7 +522,7 @@ export function MiniGamesHubStage({ onNext, isTestMode = false, onAddTestQuizAns
         {view === 'stars' && (
           <motion.div key="stars" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
             <CatchStarsGame
-              onBack={() => setView('hub')}
+              onBack={() => onBack?.()}
               onComplete={(msg) => handleGameComplete('stars', msg)}
             />
           </motion.div>
@@ -511,7 +531,7 @@ export function MiniGamesHubStage({ onNext, isTestMode = false, onAddTestQuizAns
         {view === 'constellation' && (
           <motion.div key="constellation" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
             <ConstellationGame
-              onBack={() => setView('hub')}
+              onBack={() => onBack?.()}
               onComplete={(msg) => handleGameComplete('constellation', msg)}
             />
           </motion.div>
@@ -520,7 +540,7 @@ export function MiniGamesHubStage({ onNext, isTestMode = false, onAddTestQuizAns
         {view === 'memory' && (
           <motion.div key="memory" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
             <MemoryMatchGame
-              onBack={() => setView('hub')}
+              onBack={() => onBack?.()}
               onComplete={(msg) => handleGameComplete('memory', msg)}
             />
           </motion.div>
@@ -529,19 +549,31 @@ export function MiniGamesHubStage({ onNext, isTestMode = false, onAddTestQuizAns
         {view === 'heart' && (
           <motion.div key="heart" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
             <TapHeartGame
-              onBack={() => setView('hub')}
+              onBack={() => onBack?.()}
               onComplete={(msg) => handleGameComplete('heart', msg)}
             />
           </motion.div>
         )}
 
-        {view === 'quiz' && (
-          <motion.div key="quiz" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
+        {(view === 'quiz' || view === 'whatsapp') && (
+          <motion.div key="quiz-wa" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
             <MiniQuizAndWhatsApp
-              onBackToHub={() => setView('hub')}
+              step={view}
+              onStepChange={(nextStep) => onSubStepChange?.(nextStep)}
+              onBack={() => onBack?.()}
               onFinish={onNext}
               isTestMode={isTestMode}
               onAddTestQuizAnswers={onAddTestQuizAnswers}
+              answers={answers}
+              setAnswers={setAnswers}
+              savedToDb={savedToDb}
+              setSavedToDb={setSavedToDb}
+              selectedTreat={selectedTreat}
+              setSelectedTreat={setSelectedTreat}
+              customTreat={customTreat}
+              setCustomTreat={setCustomTreat}
+              secretMessage={secretMessage}
+              setSecretMessage={setSecretMessage}
             />
           </motion.div>
         )}

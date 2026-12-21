@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Gift, Sparkles } from 'lucide-react'
 import { SPRING_CONFIG } from '../../config/siteConfig'
@@ -39,6 +39,8 @@ function buildGiftFallbackSvg(badge, title, imageSrc, accentHex) {
 
 export function PhysicalGiftStage({
   giftNumber = 1,
+  phase = 'teaser',
+  onPhaseChange,
   imageSrc,
   textConfig,
   teaserText,
@@ -46,10 +48,22 @@ export function PhysicalGiftStage({
   nextLabel = 'Lanjut',
   onNext,
 }) {
-  // 'teaser' | 'closed' | 'unboxing' | 'revealed'
-  const [phase, setPhase] = useState('teaser')
   const [isShaking, setIsShaking] = useState(false)
   const [imgError, setImgError] = useState(false)
+  const timersRef = useRef([])
+
+  useEffect(() => {
+    const timers = timersRef.current
+    return () => {
+      timers.forEach((id) => window.clearTimeout(id))
+    }
+  }, [])
+
+  const schedule = (fn, ms) => {
+    const id = window.setTimeout(fn, ms)
+    timersRef.current.push(id)
+    return id
+  }
 
   const isLargeBox = giftNumber === 1
   const accentHex = isLargeBox ? '#d97d75' : '#8fc1b5'
@@ -61,7 +75,7 @@ export function PhysicalGiftStage({
 
   const handleReady = () => {
     playSparkleChime()
-    setPhase('closed')
+    onPhaseChange?.('closed')
   }
 
   const handleOpen = () => {
@@ -69,28 +83,28 @@ export function PhysicalGiftStage({
 
     if (isLargeBox) {
       // Kado #1: Smooth Unfolding / Unboxing (split open -> float up)
-      setPhase('unboxing')
+      onPhaseChange?.('unboxing', { replace: true })
       playGiftPopChime()
-      window.setTimeout(() => {
+      schedule(() => {
         triggerDoodleCelebration({ preset: 'petals', count: 28 })
       }, 240)
-      window.setTimeout(() => {
-        setPhase('revealed')
+      schedule(() => {
+        onPhaseChange?.('revealed')
       }, 860)
     } else {
       // Kado #2: Pop / Burst Open (fast shake -> lid pops spinning -> bounce up)
       setIsShaking(true)
-      window.setTimeout(() => {
+      schedule(() => {
         setIsShaking(false)
-        setPhase('unboxing')
+        onPhaseChange?.('unboxing', { replace: true })
         playGiftPopChime()
         triggerDoodleCelebration({ preset: 'stars', x: 0.5, y: 0.44, count: 28 })
-        window.setTimeout(() => {
+        schedule(() => {
           triggerDoodleCelebration({ preset: 'pop', x: 0.35, y: 0.48, count: 12 })
           triggerDoodleCelebration({ preset: 'pop', x: 0.65, y: 0.48, count: 12 })
         }, 180)
-        window.setTimeout(() => {
-          setPhase('revealed')
+        schedule(() => {
+          onPhaseChange?.('revealed')
         }, 780)
       }, 460)
     }

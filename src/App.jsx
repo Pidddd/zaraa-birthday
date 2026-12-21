@@ -2,12 +2,6 @@ import { useState, useEffect, useRef, useCallback } from 'react'
 import { AnimatePresence } from 'framer-motion'
 import { FlaskConical, LogOut } from 'lucide-react'
 import { GIFT_1_TEXT, GIFT_2_TEXT } from './config/siteConfig'
-
-const BGM_TRACKS = [
-  { src: '/music/bgm.mp3', title: 'P.S. I LOVE YOU' },
-  { src: '/music/bgm2.mp3', title: "I'd Like to Watch You Sleeping" },
-  { src: '/music/bgm3.mp3', title: 'Bidadari - Andre Hehanussa' },
-]
 import {
   subscribeAllComments,
   subscribeWishes,
@@ -27,13 +21,121 @@ import { MiniGamesHubStage } from './components/stages/MiniGamesHubStage'
 import { FinalDashboardStage } from './components/stages/FinalDashboardStage'
 import { AdminView } from './components/admin/AdminView'
 
+const BGM_TRACKS = [
+  { src: '/music/bgm.mp3', title: 'P.S. I LOVE YOU' },
+  { src: '/music/bgm2.mp3', title: "I'd Like to Watch You Sleeping" },
+  { src: '/music/bgm3.mp3', title: 'Bidadari - Andre Hehanussa' },
+]
+
 const STAGE_ORDER = ['gift', 'gift1', 'gift2', 'capsule', 'letter', 'games', 'final']
 
+const INITIAL_NAV = {
+  stage: 'gate',
+  subStep: 'main',
+  modals: [],
+  modalData: null,
+  returnToFinal: false,
+}
+
+/**
+ * Deterministic 1-step-back fallback so pressing Back even after a direct
+ * smart-redirect (2212 -> final) still steps back cleanly one sub-step at a time.
+ */
+function getFallbackPreviousNav(nav) {
+  // 1) Close topmost modal first
+  if (nav.modals && nav.modals.length > 0) {
+    return {
+      ...nav,
+      modals: nav.modals.slice(0, -1),
+      modalData: null,
+    }
+  }
+
+  // 2) Return from TimeCapsule back to FinalDashboard if opened via "Lihat Selengkapnya"
+  if (nav.stage === 'capsule' && nav.returnToFinal) {
+    return {
+      stage: 'final',
+      subStep: 'main',
+      modals: [],
+      modalData: null,
+      returnToFinal: false,
+    }
+  }
+
+  // 3) Admin -> PasscodeGate
+  if (nav.stage === 'admin') {
+    return { ...INITIAL_NAV }
+  }
+
+  // 4) Exact 1-sub-step reverse journey map
+  if (nav.stage === 'final') {
+    return { stage: 'games', subStep: 'whatsapp', modals: [], modalData: null, returnToFinal: false }
+  }
+
+  if (nav.stage === 'games') {
+    if (nav.subStep === 'whatsapp') {
+      return { stage: 'games', subStep: 'quiz', modals: [], modalData: null, returnToFinal: false }
+    }
+    if (nav.subStep === 'quiz' || nav.subStep === 'done-prompt' || nav.subStep !== 'hub') {
+      return { stage: 'games', subStep: 'hub', modals: [], modalData: null, returnToFinal: false }
+    }
+    return { stage: 'letter', subStep: 'letter', modals: [], modalData: null, returnToFinal: false }
+  }
+
+  if (nav.stage === 'letter') {
+    if (nav.subStep === 'wish') {
+      return { stage: 'letter', subStep: 'letter', modals: [], modalData: null, returnToFinal: false }
+    }
+    if (nav.subStep === 'letter') {
+      return { stage: 'letter', subStep: 'sealed', modals: [], modalData: null, returnToFinal: false }
+    }
+    return { stage: 'capsule', subStep: 'main', modals: [], modalData: null, returnToFinal: false }
+  }
+
+  if (nav.stage === 'capsule') {
+    return { stage: 'gift2', subStep: 'revealed', modals: [], modalData: null, returnToFinal: false }
+  }
+
+  if (nav.stage === 'gift2') {
+    if (nav.subStep === 'revealed' || nav.subStep === 'unboxing') {
+      return { stage: 'gift2', subStep: 'closed', modals: [], modalData: null, returnToFinal: false }
+    }
+    if (nav.subStep === 'closed') {
+      return { stage: 'gift2', subStep: 'teaser', modals: [], modalData: null, returnToFinal: false }
+    }
+    return { stage: 'gift1', subStep: 'revealed', modals: [], modalData: null, returnToFinal: false }
+  }
+
+  if (nav.stage === 'gift1') {
+    if (nav.subStep === 'revealed' || nav.subStep === 'unboxing') {
+      return { stage: 'gift1', subStep: 'closed', modals: [], modalData: null, returnToFinal: false }
+    }
+    if (nav.subStep === 'closed') {
+      return { stage: 'gift1', subStep: 'teaser', modals: [], modalData: null, returnToFinal: false }
+    }
+    return { stage: 'gift', subStep: 'open', modals: [], modalData: null, returnToFinal: false }
+  }
+
+  if (nav.stage === 'gift') {
+    return { stage: 'gift', subStep: 'closed', modals: [], modalData: null, returnToFinal: false }
+  }
+
+  return null
+}
+
+function isSameNav(a, b) {
+  if (!a || !b) return false
+  if (a.stage !== b.stage || a.subStep !== b.subStep || a.returnToFinal !== b.returnToFinal) {
+    return false
+  }
+  if (a.modalData !== b.modalData) return false
+  if (a.modals.length !== b.modals.length) return false
+  return a.modals.every((m, i) => m === b.modals[i])
+}
+
 export default function App() {
-  // 'gate' | 'gift' | 'gift1' | 'gift2' | 'capsule' | 'letter' | 'games' | 'final' | 'admin'
-  const [stage, setStage] = useState('gate')
+  const [nav, setNav] = useState(INITIAL_NAV)
   const [isTestMode, setIsTestMode] = useState(false)
-  const [returnToFinal, setReturnToFinal] = useState(false)
 
   // Real Firestore state (only used in 2212 & 1308)
   const [comments, setComments] = useState([])
@@ -54,84 +156,215 @@ export default function App() {
   const isDuckedRef = useRef(false)
   const failedTracksRef = useRef(new Set())
 
-  // Refs for Browser History API & LIFO nested modal back-button handling
-  const stageRef = useRef(stage)
-  const returnToFinalRef = useRef(returnToFinal)
-  const modalStackRef = useRef([])
+  // Central Browser History API stack refs
+  const navRef = useRef(nav)
   const ignoreNextPopRef = useRef(false)
+  const historyDepthRef = useRef(0)
+
+  const stage = nav.stage
+  const subStep = nav.subStep
+  const modals = nav.modals
+  const returnToFinal = nav.returnToFinal
 
   useEffect(() => {
-    stageRef.current = stage
-  }, [stage])
+    navRef.current = nav
+  }, [nav])
 
-  useEffect(() => {
-    returnToFinalRef.current = returnToFinal
-  }, [returnToFinal])
-
-  const registerModalOpen = useCallback((closeFn) => {
-    modalStackRef.current.push(closeFn)
-    window.history.pushState({ modal: true, depth: modalStackRef.current.length, stage: stageRef.current }, '', '')
+  const scrollTop = useCallback(() => {
+    window.scrollTo({ top: 0, behavior: 'smooth' })
   }, [])
 
-  const notifyModalClosedByUI = useCallback(() => {
-    if (modalStackRef.current.length > 0) {
-      modalStackRef.current.pop()
-      if (window.history.state?.modal) {
-        ignoreNextPopRef.current = true
-        window.history.back()
-      }
+  const duckBgm = useCallback(() => {
+    isDuckedRef.current = true
+    if (audioRef.current) {
+      audioRef.current.volume = 0.08
     }
   }, [])
 
+  const restoreBgm = useCallback(() => {
+    isDuckedRef.current = false
+    if (audioRef.current) {
+      audioRef.current.volume = 0.45
+    }
+  }, [])
+
+  /**
+   * Pushes a complete nav snapshot onto browser history so Back moves exactly 1 step.
+   */
+  const pushNav = useCallback(
+    (nextNav, { scroll = false } = {}) => {
+      const normalized = {
+        stage: nextNav.stage,
+        subStep: nextNav.subStep || 'main',
+        modals: Array.isArray(nextNav.modals) ? nextNav.modals : [],
+        modalData: nextNav.modalData ?? null,
+        returnToFinal: Boolean(nextNav.returnToFinal),
+      }
+      if (isSameNav(navRef.current, normalized)) return
+
+      const prevStage = navRef.current.stage
+      navRef.current = normalized
+      setNav(normalized)
+      historyDepthRef.current += 1
+      window.history.pushState({ app: true, nav: normalized }, '', '')
+
+      if (scroll || prevStage !== normalized.stage) {
+        scrollTop()
+      }
+    },
+    [scrollTop],
+  )
+
+  /**
+   * Replaces the top history entry in-place (used for transient animations like unboxing).
+   */
+  const replaceNav = useCallback((nextNav) => {
+    const normalized = {
+      stage: nextNav.stage,
+      subStep: nextNav.subStep || 'main',
+      modals: Array.isArray(nextNav.modals) ? nextNav.modals : [],
+      modalData: nextNav.modalData ?? null,
+      returnToFinal: Boolean(nextNav.returnToFinal),
+    }
+    navRef.current = normalized
+    setNav(normalized)
+    window.history.replaceState({ app: true, nav: normalized }, '', '')
+  }, [])
+
+  /**
+   * Single unified Back action used by on-screen Kembali / × buttons.
+   * Synchronizes with browser history so UI buttons & hardware Back never desync!
+   */
+  const goBack = useCallback(() => {
+    const current = navRef.current
+    if (current.modals.includes('memory')) {
+      restoreBgm()
+    }
+
+    // Inside journey with active history stack -> pop browser history cleanly
+    if (historyDepthRef.current > 0 && window.history.state?.app && !window.history.state?.guard) {
+      window.history.back()
+      return
+    }
+
+    // Fallback when history stack has reached guard
+    const fallback = getFallbackPreviousNav(current)
+    if (fallback && !isSameNav(fallback, current)) {
+      navRef.current = fallback
+      setNav(fallback)
+      window.history.pushState({ app: true, nav: fallback }, '', '')
+      if (fallback.stage !== current.stage) scrollTop()
+    }
+  }, [restoreBgm, scrollTop])
+
+  const openModal = useCallback(
+    (modalKey, data = null) => {
+      const current = navRef.current
+      if (current.modals[current.modals.length - 1] === modalKey) return
+      pushNav({
+        ...current,
+        modals: [...current.modals, modalKey],
+        modalData: data,
+      })
+    },
+    [pushNav],
+  )
+
+  const closeTopModal = useCallback(
+    (expectedKey) => {
+      const current = navRef.current
+      if (current.modals.length === 0) return
+      if (expectedKey && current.modals[current.modals.length - 1] !== expectedKey) {
+        // Safety: if a modal isn't on top, remove it without corrupting stack
+        replaceNav({
+          ...current,
+          modals: current.modals.filter((m) => m !== expectedKey),
+          modalData: expectedKey === 'memory' ? null : current.modalData,
+        })
+        if (expectedKey === 'memory') restoreBgm()
+        return
+      }
+      goBack()
+    },
+    [goBack, replaceNav, restoreBgm],
+  )
+
+  // Listen to hardware / gesture Back button (`popstate`)
   useEffect(() => {
-    const handlePopState = () => {
+    const handlePopState = (event) => {
       if (ignoreNextPopRef.current) {
         ignoreNextPopRef.current = false
         return
       }
 
-      // 1) If any modal is open, close the topmost modal first without changing stage
-      if (modalStackRef.current.length > 0) {
-        const closeTopModal = modalStackRef.current.pop()
-        closeTopModal()
+      const current = navRef.current
+
+      // Always restore BGM if popping out of a memory detail modal
+      if (current.modals.includes('memory')) {
+        restoreBgm()
+      }
+
+      if (historyDepthRef.current > 0) {
+        historyDepthRef.current -= 1
+      }
+
+      const state = event.state
+      // Prevent leaving the app accidentally if Back hits the guard or null while inside Zaraa's journey
+      if (
+        (!state?.app || state?.guard) &&
+        STAGE_ORDER.includes(current.stage)
+      ) {
+        const fallback = getFallbackPreviousNav(current)
+        const target =
+          fallback && !isSameNav(fallback, current)
+            ? fallback
+            : { stage: 'gift', subStep: 'closed', modals: [], modalData: null, returnToFinal: false }
+
+        navRef.current = target
+        setNav(target)
+        historyDepthRef.current = target.stage === 'gift' && target.subStep === 'closed' ? 0 : 1
+        window.history.pushState({ app: true, nav: target }, '', '')
+        if (target.stage !== current.stage) scrollTop()
         return
       }
 
-      const current = stageRef.current
-
-      // 2) If viewing TimeCapsule from FinalDashboard, go right back to FinalDashboard
-      if (current === 'capsule' && returnToFinalRef.current) {
-        setReturnToFinal(false)
-        setStage('final')
-        window.scrollTo({ top: 0, behavior: 'smooth' })
-        return
-      }
-
-      // 3) If on Admin view, return to PasscodeGate
-      if (current === 'admin') {
-        setStage('gate')
-        window.scrollTo({ top: 0, behavior: 'smooth' })
-        return
-      }
-
-      // 4) Inside Zaraa's journey: step back 1 stage, or stay safely on 'gift'
-      const idx = STAGE_ORDER.indexOf(current)
-      if (idx > 0) {
-        const prevStage = STAGE_ORDER[idx - 1]
-        setStage(prevStage)
-        window.scrollTo({ top: 0, behavior: 'smooth' })
-        if (prevStage === 'gift') {
-          window.history.pushState({ stage: 'gift' }, '', '')
+      if (state?.app && state?.nav) {
+        const nextNav = state.nav
+        // Guard against jumping straight back to PasscodeGate while inside the journey
+        if (nextNav.stage === 'gate' && STAGE_ORDER.includes(current.stage)) {
+          const safeGift = {
+            stage: 'gift',
+            subStep: 'closed',
+            modals: [],
+            modalData: null,
+            returnToFinal: false,
+          }
+          navRef.current = safeGift
+          setNav(safeGift)
+          historyDepthRef.current = 0
+          window.history.pushState({ app: true, nav: safeGift }, '', '')
+          scrollTop()
+          return
         }
-      } else if (idx === 0) {
-        // Prevent accidentally exiting the app when already on 'gift'
-        window.history.pushState({ stage: 'gift' }, '', '')
+
+        const stageChanged = current.stage !== nextNav.stage
+        navRef.current = nextNav
+        setNav(nextNav)
+        if (stageChanged) scrollTop()
+        return
+      }
+
+      // Generic fallback (e.g. from Admin view)
+      if (current.stage === 'admin') {
+        navRef.current = INITIAL_NAV
+        setNav(INITIAL_NAV)
+        scrollTop()
       }
     }
 
     window.addEventListener('popstate', handlePopState)
     return () => window.removeEventListener('popstate', handlePopState)
-  }, [])
+  }, [restoreBgm, scrollTop])
 
   // Real-time Firestore subscriptions for comments, wishes & quiz_answers
   useEffect(() => {
@@ -154,10 +387,7 @@ export default function App() {
     }
   }, [])
 
-  const scrollTop = () => {
-    window.scrollTo({ top: 0, behavior: 'smooth' })
-  }
-
+  // 3-song looping playlist handlers
   const findNextAvailableTrack = useCallback((currentIdx) => {
     const total = BGM_TRACKS.length
     for (let offset = 1; offset <= total; offset++) {
@@ -184,7 +414,6 @@ export default function App() {
     }
   }, [])
 
-  // Seamlessly play next track whenever trackIndex changes while music is active
   useEffect(() => {
     const audio = audioRef.current
     if (!audio || !shouldPlayRef.current) return
@@ -198,7 +427,6 @@ export default function App() {
     if (nextIdx === null) return
 
     if (nextIdx === trackIndex) {
-      // Only 1 valid track available: replay from start smoothly
       const audio = audioRef.current
       if (audio) {
         audio.currentTime = 0
@@ -216,20 +444,6 @@ export default function App() {
       setTrackIndex(nextIdx)
     }
   }, [findNextAvailableTrack, trackIndex])
-
-  const duckBgm = useCallback(() => {
-    isDuckedRef.current = true
-    if (audioRef.current) {
-      audioRef.current.volume = 0.08
-    }
-  }, [])
-
-  const restoreBgm = useCallback(() => {
-    isDuckedRef.current = false
-    if (audioRef.current) {
-      audioRef.current.volume = 0.45
-    }
-  }, [])
 
   const handleSelectTrack = useCallback(
     (index) => {
@@ -266,62 +480,100 @@ export default function App() {
     setIsMuted(nextMuted)
   }, [isMuted, isPlaying, startBgm])
 
-  const enterJourneyStage = useCallback((initialStage) => {
-    window.history.replaceState({ stage: 'gift', guard: true }, '', '')
-    window.history.pushState({ stage: initialStage }, '', '')
-    setStage(initialStage)
-    scrollTop()
-  }, [])
+  const enterJourney = useCallback(
+    (initialTarget) => {
+      const guardNav = {
+        stage: 'gift',
+        subStep: 'closed',
+        modals: [],
+        modalData: null,
+        returnToFinal: false,
+      }
+      window.history.replaceState({ app: true, guard: true, nav: guardNav }, '', '')
+      historyDepthRef.current = 0
+
+      if (initialTarget === 'final') {
+        // Seed complete canonical history chain so Back steps backward 1 sub-step at a time!
+        const chain = [
+          { stage: 'gift', subStep: 'open', modals: [], modalData: null, returnToFinal: false },
+          { stage: 'gift1', subStep: 'teaser', modals: [], modalData: null, returnToFinal: false },
+          { stage: 'gift1', subStep: 'closed', modals: [], modalData: null, returnToFinal: false },
+          { stage: 'gift1', subStep: 'revealed', modals: [], modalData: null, returnToFinal: false },
+          { stage: 'gift2', subStep: 'teaser', modals: [], modalData: null, returnToFinal: false },
+          { stage: 'gift2', subStep: 'closed', modals: [], modalData: null, returnToFinal: false },
+          { stage: 'gift2', subStep: 'revealed', modals: [], modalData: null, returnToFinal: false },
+          { stage: 'capsule', subStep: 'main', modals: [], modalData: null, returnToFinal: false },
+          { stage: 'letter', subStep: 'sealed', modals: [], modalData: null, returnToFinal: false },
+          { stage: 'letter', subStep: 'letter', modals: [], modalData: null, returnToFinal: false },
+          { stage: 'games', subStep: 'hub', modals: [], modalData: null, returnToFinal: false },
+          { stage: 'games', subStep: 'quiz', modals: [], modalData: null, returnToFinal: false },
+          { stage: 'games', subStep: 'whatsapp', modals: [], modalData: null, returnToFinal: false },
+          { stage: 'final', subStep: 'main', modals: [], modalData: null, returnToFinal: false },
+          { stage: 'final', subStep: 'main', modals: ['bouquet'], modalData: null, returnToFinal: false },
+        ]
+        chain.forEach((entry) => {
+          window.history.pushState({ app: true, nav: entry }, '', '')
+          historyDepthRef.current += 1
+        })
+        const top = chain[chain.length - 1]
+        navRef.current = top
+        setNav(top)
+        scrollTop()
+        return
+      }
+
+      window.history.pushState({ app: true, nav: guardNav }, '', '')
+      historyDepthRef.current = 1
+      navRef.current = guardNav
+      setNav(guardNav)
+      scrollTop()
+    },
+    [scrollTop],
+  )
 
   const handleUnlockZaraa = async () => {
     setIsTestMode(false)
-    setReturnToFinal(false)
     startBgm()
 
     const alreadyHasLocalSnapshot =
       comments.length > 0 || wishes.length > 0 || quizAnswers.length > 0
     if (alreadyHasLocalSnapshot) {
-      enterJourneyStage('final')
+      enterJourney('final')
       return
     }
 
     const existsInFirestore = await hasExistingUserData()
-    enterJourneyStage(existsInFirestore ? 'final' : 'gift')
+    enterJourney(existsInFirestore ? 'final' : 'gift')
   }
 
   const handleUnlockTest = () => {
     setIsTestMode(true)
-    setReturnToFinal(false)
     setTestComments([])
     setTestWishes([])
     setTestQuizAnswers([])
     startBgm()
-    enterJourneyStage('gift')
+    enterJourney('gift')
   }
 
   const handleUnlockAdmin = () => {
     setIsTestMode(false)
-    setReturnToFinal(false)
-    window.history.pushState({ stage: 'admin' }, '', '')
-    setStage('admin')
-    scrollTop()
+    pushNav({ stage: 'admin', subStep: 'main', modals: [], modalData: null, returnToFinal: false }, { scroll: true })
   }
 
   const handleLock = () => {
-    modalStackRef.current = []
     setIsTestMode(false)
-    setReturnToFinal(false)
     restoreBgm()
-    window.history.replaceState({ stage: 'gate' }, '', '')
-    setStage('gate')
+    historyDepthRef.current = 0
+    navRef.current = INITIAL_NAV
+    setNav(INITIAL_NAV)
+    window.history.replaceState({ app: true, nav: INITIAL_NAV }, '', '')
     scrollTop()
   }
 
-  const handleGoTo = (nextStage) => {
-    window.history.pushState({ stage: nextStage }, '', '')
-    setStage(nextStage)
-    scrollTop()
-  }
+  const goToFinalWithBouquet = useCallback(() => {
+    pushNav({ stage: 'final', subStep: 'main', modals: [], modalData: null, returnToFinal: false }, { scroll: true })
+    pushNav({ stage: 'final', subStep: 'main', modals: ['bouquet'], modalData: null, returnToFinal: false })
+  }, [pushNav])
 
   // Local test-mode handlers (never touch Firestore)
   const handleAddTestComment = useCallback(({ mediaId, mediaTitle, mediaType, author, text }) => {
@@ -410,7 +662,13 @@ export default function App() {
           {stage === 'gift' && (
             <GiftStage
               key="gift"
-              onNext={() => handleGoTo('gift1')}
+              isOpen={subStep === 'open'}
+              onOpen={() =>
+                pushNav({ stage: 'gift', subStep: 'open', modals: [], modalData: null, returnToFinal: false })
+              }
+              onNext={() =>
+                pushNav({ stage: 'gift1', subStep: 'teaser', modals: [], modalData: null, returnToFinal: false }, { scroll: true })
+              }
             />
           )}
 
@@ -418,12 +676,20 @@ export default function App() {
             <PhysicalGiftStage
               key="gift1"
               giftNumber={1}
+              phase={subStep === 'main' ? 'teaser' : subStep}
+              onPhaseChange={(nextPhase, options) => {
+                const payload = { stage: 'gift1', subStep: nextPhase, modals: [], modalData: null, returnToFinal: false }
+                if (options?.replace) replaceNav(payload)
+                else pushNav(payload)
+              }}
               imageSrc="/media/gift-baju.png"
               textConfig={GIFT_1_TEXT}
               teaserText="Ayo siapkan kadomu dulu yang paling besar dulu ya... 📦✨"
               teaserButtonLabel="Sudah Siap! Ayo Buka Kadonya Sekarang 🎁"
-              nextLabel="Lanjut ke Kado #2 💝 ➔"
-              onNext={() => handleGoTo('gift2')}
+              nextLabel="Lanjut ke Kado Spesial #2 💝 ➔"
+              onNext={() =>
+                pushNav({ stage: 'gift2', subStep: 'teaser', modals: [], modalData: null, returnToFinal: false }, { scroll: true })
+              }
             />
           )}
 
@@ -431,12 +697,20 @@ export default function App() {
             <PhysicalGiftStage
               key="gift2"
               giftNumber={2}
+              phase={subStep === 'main' ? 'teaser' : subStep}
+              onPhaseChange={(nextPhase, options) => {
+                const payload = { stage: 'gift2', subStep: nextPhase, modals: [], modalData: null, returnToFinal: false }
+                if (options?.replace) replaceNav(payload)
+                else pushNav(payload)
+              }}
               imageSrc="/media/gift-kucing.png"
               textConfig={GIFT_2_TEXT}
               teaserText="Ayo siapkan kadomu dulu yang paling kecil sekarang... 🎁✨"
               teaserButtonLabel="Sudah Siap! Ayo Buka Kadonya Sekarang 💝"
               nextLabel="Masuk ke Kapsul Waktu ⏳ ➔"
-              onNext={() => handleGoTo('capsule')}
+              onNext={() =>
+                pushNav({ stage: 'capsule', subStep: 'main', modals: [], modalData: null, returnToFinal: false }, { scroll: true })
+              }
             />
           )}
 
@@ -446,19 +720,16 @@ export default function App() {
               comments={activeComments}
               isTestMode={isTestMode}
               onAddTestComment={handleAddTestComment}
-              onRegisterModalOpen={registerModalOpen}
-              onNotifyModalClosed={notifyModalClosedByUI}
-              onNext={() => {
-                setReturnToFinal(false)
-                handleGoTo('letter')
-              }}
+              selectedMemoryId={modals.includes('memory') ? nav.modalData : null}
+              onOpenMemory={(memoryId) => openModal('memory', memoryId)}
+              onCloseMemory={() => closeTopModal('memory')}
+              onNext={() =>
+                pushNav({ stage: 'letter', subStep: 'sealed', modals: [], modalData: null, returnToFinal: false }, { scroll: true })
+              }
               onVideoPlay={duckBgm}
               onVideoPause={restoreBgm}
               returnToFinal={returnToFinal}
-              onReturnToFinal={() => {
-                setReturnToFinal(false)
-                handleGoTo('final')
-              }}
+              onReturnToFinal={goBack}
             />
           )}
 
@@ -468,16 +739,30 @@ export default function App() {
               wishes={activeWishes}
               isTestMode={isTestMode}
               onAddTestWish={handleAddTestWish}
-              onNext={() => handleGoTo('games')}
+              phase={subStep === 'main' ? 'sealed' : subStep}
+              onPhaseChange={(nextPhase) =>
+                pushNav({ stage: 'letter', subStep: nextPhase, modals: [], modalData: null, returnToFinal: false }, { scroll: true })
+              }
+              onBack={goBack}
+              onNext={() =>
+                pushNav({ stage: 'games', subStep: 'hub', modals: [], modalData: null, returnToFinal: false }, { scroll: true })
+              }
             />
           )}
 
           {stage === 'games' && (
             <MiniGamesHubStage
               key="games"
+              subStep={subStep === 'main' ? 'hub' : subStep}
+              onSubStepChange={(nextSub, options) => {
+                const payload = { stage: 'games', subStep: nextSub, modals: [], modalData: null, returnToFinal: false }
+                if (options?.replace) replaceNav(payload)
+                else pushNav(payload, { scroll: true })
+              }}
+              onBack={goBack}
               isTestMode={isTestMode}
               onAddTestQuizAnswers={handleAddTestQuizAnswers}
-              onNext={() => handleGoTo('final')}
+              onNext={goToFinalWithBouquet}
             />
           )}
 
@@ -488,16 +773,15 @@ export default function App() {
               wishes={activeWishes}
               quizAnswers={activeQuizAnswers}
               isTestMode={isTestMode}
-              onRegisterModalOpen={registerModalOpen}
-              onNotifyModalClosed={notifyModalClosedByUI}
-              onOpenCapsule={() => {
-                setReturnToFinal(true)
-                handleGoTo('capsule')
-              }}
-              onReplay={() => {
-                setReturnToFinal(false)
-                handleGoTo('gift')
-              }}
+              modals={modals}
+              onOpenModal={openModal}
+              onCloseModal={closeTopModal}
+              onOpenCapsule={() =>
+                pushNav({ stage: 'capsule', subStep: 'main', modals: [], modalData: null, returnToFinal: true }, { scroll: true })
+              }
+              onReplay={() =>
+                pushNav({ stage: 'gift', subStep: 'closed', modals: [], modalData: null, returnToFinal: false }, { scroll: true })
+              }
             />
           )}
 

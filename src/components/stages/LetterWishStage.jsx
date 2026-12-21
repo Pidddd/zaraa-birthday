@@ -11,9 +11,16 @@ import { WaxEnvelope3D, WashiTape, DoodleSparkle } from '../doodles/SoftDoodles'
 
 const MOODS = ['Berharap', 'Bersyukur', 'Bahagia', 'Tenang']
 
-export function LetterWishStage({ wishes = [], onNext, isTestMode = false, onAddTestWish }) {
-  const [phase, setPhase] = useState('sealed') // 'sealed' | 'letter' | 'wish'
-  const [envelopeOpen, setEnvelopeOpen] = useState(false)
+export function LetterWishStage({
+  wishes = [],
+  phase = 'sealed',
+  onPhaseChange,
+  onBack,
+  onNext,
+  isTestMode = false,
+  onAddTestWish,
+}) {
+  const [openingSeal, setOpeningSeal] = useState(false)
   const [wishText, setWishText] = useState('')
   const [author, setAuthor] = useState(SITE_META.recipientName)
   const [mood, setMood] = useState('Berharap')
@@ -22,9 +29,11 @@ export function LetterWishStage({ wishes = [], onNext, isTestMode = false, onAdd
   const [error, setError] = useState('')
   const { sparkles, emitSparkle } = useSparkleTrail()
 
+  const envelopeOpen = openingSeal || phase !== 'sealed'
+
   const handleOpenEnvelope = (e) => {
     if (envelopeOpen) return
-    setEnvelopeOpen(true)
+    setOpeningSeal(true)
     playSparkleChime()
     if (e?.clientX && e?.clientY) {
       emitSparkle(e.clientX, e.clientY, 12)
@@ -33,7 +42,8 @@ export function LetterWishStage({ wishes = [], onNext, isTestMode = false, onAdd
     }
     triggerDoodleCelebration({ preset: 'petals', count: 18 })
     window.setTimeout(() => {
-      setPhase('letter')
+      setOpeningSeal(false)
+      onPhaseChange?.('letter')
     }, 680)
   }
 
@@ -174,7 +184,7 @@ export function LetterWishStage({ wishes = [], onNext, isTestMode = false, onAdd
 
             <motion.button
               type="button"
-              onClick={() => setPhase('wish')}
+              onClick={() => onPhaseChange?.('wish')}
               whileTap={{ scale: 0.96 }}
               transition={SPRING_CONFIG}
               className="soft-gold-button inline-flex w-full items-center justify-center gap-2 rounded-2xl px-6 py-3.5 text-sm font-bold"
@@ -319,7 +329,7 @@ export function LetterWishStage({ wishes = [], onNext, isTestMode = false, onAdd
             <div className="flex items-center gap-2.5">
               <button
                 type="button"
-                onClick={() => setPhase('letter')}
+                onClick={() => onBack?.()}
                 className="rounded-2xl border border-[#d5b26b]/35 bg-[#1a3156]/75 px-4 py-3.5 text-xs font-semibold text-[#f3e9da]"
               >
                 Baca Surat

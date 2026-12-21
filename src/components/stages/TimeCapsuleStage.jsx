@@ -246,25 +246,25 @@ export function TimeCapsuleStage({
   onReturnToFinal,
   isTestMode = false,
   onAddTestComment,
-  onRegisterModalOpen,
-  onNotifyModalClosed,
+  selectedMemoryId = null,
+  onOpenMemory,
+  onCloseMemory,
 }) {
   const [filter, setFilter] = useState('all')
-  const [selectedMemory, setSelectedMemory] = useState(null)
   const { sparkles, emitSparkle } = useSparkleTrail()
 
+  const selectedMemory = useMemo(
+    () => (selectedMemoryId ? memoriesData.find((m) => m.id === selectedMemoryId) || null : null),
+    [selectedMemoryId],
+  )
+
   const handleOpenMemory = (memory) => {
-    setSelectedMemory(memory)
-    onRegisterModalOpen?.(() => {
-      setSelectedMemory(null)
-      onVideoPause?.()
-    })
+    onOpenMemory?.(memory.id)
   }
 
   const handleCloseModal = () => {
-    setSelectedMemory(null)
     onVideoPause?.()
-    onNotifyModalClosed?.()
+    onCloseMemory?.()
   }
 
   useEffect(() => {

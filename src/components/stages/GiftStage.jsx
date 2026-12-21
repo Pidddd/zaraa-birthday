@@ -14,9 +14,8 @@ function fireDoodleBurst() {
   }, 240)
 }
 
-export function GiftStage({ onNext }) {
+export function GiftStage({ isOpen = false, onOpen, onNext }) {
   const [isShaking, setIsShaking] = useState(false)
-  const [isOpen, setIsOpen] = useState(false)
   const [rippleKey, setRippleKey] = useState(0)
 
   const handleOpenGift = () => {
@@ -24,7 +23,7 @@ export function GiftStage({ onNext }) {
     setIsShaking(true)
     window.setTimeout(() => {
       setIsShaking(false)
-      setIsOpen(true)
+      onOpen?.()
       setRippleKey((k) => k + 1)
       playGiftPopChime()
       // Let warm glow & expanding ripple rings emerge first, then bloom doodle particles
