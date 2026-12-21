@@ -1,0 +1,17 @@
+{
+  "name": "Untuk Zaraa - Celestial Keepsake",
+  "short_name": "Zaraa 20",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "theme_color": "#0b1630",
+  "background_color": "#0b1630",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

@@ -4,6 +4,7 @@ import { Sparkles } from 'lucide-react'
 import { SITE_META, SPRING_CONFIG } from '../../config/siteConfig'
 import { playGiftPopChime } from '../../lib/soundEffects'
 import { triggerDoodleCelebration } from '../../lib/doodleCelebrationBus'
+import { enterFullscreen } from '../../lib/fullscreen'
 import { GiftBox3D, DoodleArrow, WashiTape } from '../doodles/SoftDoodles'
 
 function fireDoodleBurst() {
@@ -20,6 +21,7 @@ export function GiftStage({ isOpen = false, onOpen, onNext }) {
 
   const handleOpenGift = () => {
     if (isOpen || isShaking) return
+    enterFullscreen()
     setIsShaking(true)
     window.setTimeout(() => {
       setIsShaking(false)

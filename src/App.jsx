@@ -625,7 +625,7 @@ export default function App() {
   const activeQuizAnswers = isTestMode ? testQuizAnswers : quizAnswers
 
   return (
-    <div className="min-h-screen w-full bg-[#0b1630] text-[#f7f4ee]">
+    <div className="min-h-[100dvh] w-full bg-[#0b1630] text-[#f7f4ee]">
       {/* Global persistent 3-song looping playlist */}
       <audio
         ref={audioRef}
@@ -641,7 +641,7 @@ export default function App() {
       <DoodleCelebration />
 
       {/* Mobile-first centered canvas */}
-      <main className="relative z-10 mx-auto min-h-screen w-full max-w-md overflow-x-hidden">
+      <main className="relative z-10 mx-auto min-h-[100dvh] w-full max-w-md overflow-x-hidden">
         {isZaraaJourney && (
           <StageProgress
             currentStage={stage}
