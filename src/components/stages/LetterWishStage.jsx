@@ -264,7 +264,7 @@ export function LetterWishStage({
                   value={wishText}
                   onChange={(e) => setWishText(e.target.value)}
                   rows={4}
-                  placeholder="Semoga tahun ini aku..."
+                  placeholder="Semoga tahun ini aku... (bisa di kirim lebih dari 1x ya cantik)"
                   className="font-doodle mt-1 w-full resize-none rounded-2xl border border-[#d5b26b]/55 bg-[#f7f4ee] px-3.5 py-2.5 text-2xl leading-snug text-[#0b1630] placeholder-[#1a3156]/35 focus:border-[#1a3156] focus:outline-none"
                 />
               </label>

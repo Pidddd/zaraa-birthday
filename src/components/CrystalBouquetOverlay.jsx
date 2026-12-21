@@ -7,7 +7,7 @@ import { playSparkleChime } from '../lib/soundEffects'
 import { WashiTape, DoodleSparkle } from './doodles/SoftDoodles'
 
 const DECEMBER_QUOTE =
-  'biasanya bulan desember untuk aku itu dingin karena musim salju, tapi karena kamu kebetulan kamu lahir di bulan dingin ini, akhirnya bulannya sudah tidak benar benar dingin💗 -pid'
+  'biasanya bulan desember itu, untuk aku dingin, karena winter. tapi karena kamu kebetulan lahir di bulan ini, akhirnya bulannya sudah tidak benar benar dingin💗 -pid'
 
 const GOLDEN_ANGLE = 2.399963229728653
 

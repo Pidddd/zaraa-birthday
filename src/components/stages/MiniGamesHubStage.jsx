@@ -292,7 +292,7 @@ function MiniQuizAndWhatsApp({
         </div>
 
         <h3 className="font-display text-xl font-bold text-[#f7f4ee]">
-          Coba jawab 3 pertanyaan ini dulu yaa 📝
+          Coba jawab 3 pertanyaan ini dulu yaa
         </h3>
         <p className="font-doodle mt-1 text-xl text-[#f3e9da]/75">
           ketik jawabanmu bebas, nanti tersimpan di Langit Kenangan!
