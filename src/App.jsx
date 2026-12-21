@@ -54,10 +54,10 @@ export default function App() {
   const isDuckedRef = useRef(false)
   const failedTracksRef = useRef(new Set())
 
-  // Refs for Browser History API & modal back-button handling
+  // Refs for Browser History API & LIFO nested modal back-button handling
   const stageRef = useRef(stage)
   const returnToFinalRef = useRef(returnToFinal)
-  const modalCloseRef = useRef(null)
+  const modalStackRef = useRef([])
   const ignoreNextPopRef = useRef(false)
 
   useEffect(() => {
@@ -69,13 +69,13 @@ export default function App() {
   }, [returnToFinal])
 
   const registerModalOpen = useCallback((closeFn) => {
-    modalCloseRef.current = closeFn
-    window.history.pushState({ modal: true, stage: stageRef.current }, '', '')
+    modalStackRef.current.push(closeFn)
+    window.history.pushState({ modal: true, depth: modalStackRef.current.length, stage: stageRef.current }, '', '')
   }, [])
 
   const notifyModalClosedByUI = useCallback(() => {
-    if (modalCloseRef.current) {
-      modalCloseRef.current = null
+    if (modalStackRef.current.length > 0) {
+      modalStackRef.current.pop()
       if (window.history.state?.modal) {
         ignoreNextPopRef.current = true
         window.history.back()
@@ -90,11 +90,10 @@ export default function App() {
         return
       }
 
-      // 1) If any modal is open, close it first without changing stage
-      if (modalCloseRef.current) {
-        const closeModal = modalCloseRef.current
-        modalCloseRef.current = null
-        closeModal()
+      // 1) If any modal is open, close the topmost modal first without changing stage
+      if (modalStackRef.current.length > 0) {
+        const closeTopModal = modalStackRef.current.pop()
+        closeTopModal()
         return
       }
 
@@ -309,7 +308,7 @@ export default function App() {
   }
 
   const handleLock = () => {
-    modalCloseRef.current = null
+    modalStackRef.current = []
     setIsTestMode(false)
     setReturnToFinal(false)
     restoreBgm()

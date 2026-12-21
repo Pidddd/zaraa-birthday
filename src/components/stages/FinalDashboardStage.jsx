@@ -199,14 +199,20 @@ export function FinalDashboardStage({
   const [showConceptModal, setShowConceptModal] = useState(false)
   const fxTimerRef = useRef(null)
   const boardRef = useRef(null)
+  const bouquetRegisteredRef = useRef(false)
 
   const handleOpenBouquet = () => {
     setShowBouquet(true)
+    bouquetRegisteredRef.current = true
     playSparkleChime()
-    onRegisterModalOpen?.(() => setShowBouquet(false))
+    onRegisterModalOpen?.(() => {
+      bouquetRegisteredRef.current = false
+      setShowBouquet(false)
+    })
   }
 
   const handleCloseBouquet = () => {
+    bouquetRegisteredRef.current = false
     setShowBouquet(false)
     onNotifyModalClosed?.()
     triggerDoodleCelebration({ preset: 'gift', x: 0.5, y: 0.42 })
@@ -224,7 +230,13 @@ export function FinalDashboardStage({
   }
 
   useEffect(() => {
-    onRegisterModalOpen?.(() => setShowBouquet(false))
+    if (!bouquetRegisteredRef.current) {
+      bouquetRegisteredRef.current = true
+      onRegisterModalOpen?.(() => {
+        bouquetRegisteredRef.current = false
+        setShowBouquet(false)
+      })
+    }
     return () => {
       if (fxTimerRef.current) window.clearTimeout(fxTimerRef.current)
     }
@@ -313,6 +325,8 @@ export function FinalDashboardStage({
           <CrystalBouquetOverlay
             key="crystal-bouquet"
             onClose={handleCloseBouquet}
+            onRegisterModalOpen={onRegisterModalOpen}
+            onNotifyModalClosed={onNotifyModalClosed}
             primaryLabel="Lanjut ke Dashboard →"
           />
         )}
