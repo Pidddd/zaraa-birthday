@@ -26,7 +26,7 @@ export const LETTER_CONTENT = {
   greeting: 'Happy 20th cantikuuu💗😘',
   paragraphs: [
     'Selamat ulang tahun, Cantikkk. bocah sudah umur 20 ya hihihi, selamat yaa sayangg💖 sebelum lanjut aku mau minta maaf karena di ulang tahun ke 20 kamu ini aku ga bisa dateng atau ada di sisi kamu🥲 maaf yaa sekali lagii🫶🫶',
-    'tapi yang terpenting aku mau mengucapkan terima kasih banyakk sama kamu, karena sudah bareng terus sama aku kurang lebih 4 tahun, terima kasii banyak yaa💖',
+    'tapi yang terpenting aku mau mengucapkan terima kasih banyakk sama kamu, karena sudah bareng terus sama aku kurang lebih 4 tahun, meskipun selama 4 tahun itu aku masih banyakkk banget kurangnya, terima kasii banyak yaa💖',
     'oke gausa panjangan panjang biar nanti aja yang panjang di chat hehe, intinya doa terbaik selalu buat kamu, sehat sehat terus yaa jangan lupaa makan, jangan lupaa bahagia juga okk, jangan lupaa ada aku juga hehe💖😘',
     'itu ajaa yaa singkat padet dan jelas wkwk💖😘',
   ],
